@@ -126,7 +126,7 @@ except Exception as _exc:  # pylint: disable=broad-except
     _UPDATE_AVAILABLE = False
 
 
-APP_VERSION = "0.2.0.5"
+APP_VERSION = "0.2.0.6"
 
 _CSS = b"""
 .message-bubble {
@@ -549,7 +549,7 @@ class PorAiWindow(Adw.ApplicationWindow):
         attach_button.set_icon_name("mail-attachment-symbolic")
         attach_button.set_tooltip_text(
             _("Anexar arquivos — até {max}").format(max=self.MAX_ATTACHMENTS)
-            + " (pdf, odt, ods, xlsx, txt, md, csv, json, py, toml, kdl, lua, sh, bash, fish, css, svg, "
+            + " (pdf, odt, ods, odp, xlsx, txt, md, csv, json, py, toml, kdl, lua, sh, bash, fish, css, svg, "
             "png, jpg, webp)"
         )
         attach_button.add_css_class("flat")
