@@ -12,6 +12,7 @@ válida a cada atualização.
 from __future__ import annotations
 
 import gi
+import logging
 import re
 
 gi.require_version("Gtk", "4.0")
@@ -23,6 +24,8 @@ from ui.markup import escape_plain, md_to_pango
 from typing import Dict, List, Optional
 from urllib.parse import urlparse
 from core.i18n import _, ngettext
+
+logger = logging.getLogger(__name__)
 
 
 class MessageRow(Gtk.Box):
@@ -341,13 +344,75 @@ class MessageRow(Gtk.Box):
             return False
 
     @staticmethod
-    def _on_link_activated(_label: Gtk.Label, uri: str) -> bool:
-        """Abre o link no navegador padrão via GIO."""
+    def _on_link_activated(label: Gtk.Label, uri: str) -> bool:
+        """Abre o link: arquivos locais (planilhas, apresentações, arquivos
+        gerados, imagens) pelo programa padrão; o resto no navegador."""
+        if uri.startswith("file://"):
+            MessageRow._open_local_file(label, uri)
+            return True
         try:
             Gio.AppInfo.launch_default_for_uri(uri, None)
-        except Exception:
-            pass
+        except GLib.Error as exc:
+            logger.warning("Não foi possível abrir %s: %s", uri, exc.message)
         return True  # True = GTK não tenta abrir o link por conta própria
+
+    @staticmethod
+    def _open_local_file(label: Gtk.Label, uri: str) -> None:
+        """Abre um arquivo local; se não der, abre a pasta dele.
+
+        O caso típico de falha é não haver programa padrão para o tipo do
+        arquivo — comum com scripts (.py, .sh, .lua) em ambientes como o
+        COSMIC, que não registram editor de texto para text/x-python. Antes
+        o erro era descartado e o clique simplesmente não fazia nada; agora
+        a pasta abre com o arquivo selecionado e o motivo vai para o
+        terminal.
+
+        Gtk.FileLauncher (GTK ≥ 4.10) passa pelo portal quando o app roda em
+        Flatpak; em GTK mais antigo (Debian 12 tem 4.8) usa o GIO direto.
+        """
+        gfile = Gio.File.new_for_uri(uri)
+        if not gfile.query_exists(None):
+            logger.warning("Arquivo do link não existe mais: %s", gfile.get_path() or uri)
+            return
+        root = label.get_root()
+        parent = root if isinstance(root, Gtk.Window) else None
+
+        if hasattr(Gtk, "FileLauncher"):
+            def _folder_done(launcher: Gtk.FileLauncher, result: Gio.AsyncResult) -> None:
+                try:
+                    launcher.open_containing_folder_finish(result)
+                except GLib.Error as exc:
+                    logger.warning("Também não foi possível abrir a pasta de %s: %s",
+                                   gfile.get_path(), exc.message)
+
+            def _launch_done(launcher: Gtk.FileLauncher, result: Gio.AsyncResult) -> None:
+                try:
+                    launcher.launch_finish(result)
+                except GLib.Error as exc:
+                    # Cancelar o seletor de aplicativos do portal não é erro.
+                    if exc.matches(Gtk.dialog_error_quark(), Gtk.DialogError.DISMISSED):
+                        return
+                    logger.warning("Não foi possível abrir %s (%s); abrindo a pasta",
+                                   gfile.get_path(), exc.message)
+                    launcher.open_containing_folder(parent, None, _folder_done)
+
+            Gtk.FileLauncher.new(gfile).launch(parent, None, _launch_done)
+            return
+
+        try:
+            Gio.AppInfo.launch_default_for_uri(uri, None)
+            return
+        except GLib.Error as exc:
+            logger.warning("Não foi possível abrir %s (%s); abrindo a pasta",
+                           gfile.get_path(), exc.message)
+        folder = gfile.get_parent()
+        if folder is None:
+            return
+        try:
+            Gio.AppInfo.launch_default_for_uri(folder.get_uri(), None)
+        except GLib.Error as exc:
+            logger.warning("Também não foi possível abrir a pasta %s: %s",
+                           folder.get_path(), exc.message)
 
     def _on_copy(self, _button: Gtk.Button) -> None:
         display = Gdk.Display.get_default()
