@@ -1467,3 +1467,15 @@ msgid "({lines} linha)"
 msgid_plural "({lines} linhas)"
 msgstr[0] "({lines} line)"
 msgstr[1] "({lines} lines)"
+
+#: usr/share/por-ai/ui/window.py
+msgid "Economia"
+msgstr "Saver"
+
+#: usr/share/por-ai/ui/window.py
+msgid "Economia de tokens LIGADA nesta conversa: anexos e planilhas antigos são omitidos do histórico enviado ao modelo. Clique para desligar."
+msgstr "Token saver ON for this conversation: old attachments and spreadsheets are omitted from the history sent to the model. Click to turn off."
+
+#: usr/share/por-ai/ui/window.py
+msgid "Economizar tokens nesta conversa: omite anexos e planilhas antigos do histórico (o modelo pode não lembrar deles)"
+msgstr "Save tokens in this conversation: omits old attachments and spreadsheets from the history (the model may not remember them)"

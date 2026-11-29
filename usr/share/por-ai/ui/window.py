@@ -152,6 +152,47 @@ _CSS = b"""
     outline-offset: -2px;
     border-radius: 8px;
 }
+/* Chips de opcao da area de entrada (web, raciocinio, economia). O
+   GtkMenuButton tem um botao interno: o estilo vai nele, e nao no externo. */
+button.opt-chip,
+menubutton.opt-chip > button {
+    min-height: 0;
+    min-width: 0;
+    margin: 0;
+    padding: 4px 14px;
+    border-radius: 999px;
+    border: 1px solid alpha(currentColor, 0.25);
+    background: none;
+    box-shadow: none;
+    font-weight: 500;
+    font-size: 0.9em;
+}
+menubutton.opt-chip {
+    padding: 0;
+    border: none;
+    background: none;
+    box-shadow: none;
+}
+button.opt-chip:hover,
+menubutton.opt-chip > button:hover {
+    background: alpha(currentColor, 0.08);
+}
+button.opt-chip.opt-on,
+menubutton.opt-chip.opt-on > button {
+    color: @accent_color;
+    border-color: alpha(@accent_color, 0.6);
+    background: alpha(@accent_bg_color, 0.18);
+}
+button.opt-chip.opt-on:hover,
+menubutton.opt-chip.opt-on > button:hover {
+    background: alpha(@accent_bg_color, 0.28);
+}
+.send-circle {
+    min-width: 36px;
+    min-height: 36px;
+    padding: 0;
+    border-radius: 999px;
+}
 """
 
 
@@ -177,6 +218,10 @@ class PorAiWindow(Adw.ApplicationWindow):
         self._reasoning_effort: str = self.config.reasoning_effort
         self._reasoning_checks: Dict[str, Gtk.CheckButton] = {}
         self._syncing_reasoning = False
+        # Economia de tokens: opcional e guardada por conversa (começa
+        # desligada). Ligada, o histórico reenviado ao modelo é compactado
+        # (anexos antigos viram avisos; specs de planilhas antigas viram link).
+        self._token_saving: bool = False
         # Arquivos aguardando envio na próxima mensagem (até MAX_ATTACHMENTS).
         self._pending_attachments: List[str] = []
         # Bolha do assistente em construção durante o streaming.
@@ -623,42 +668,109 @@ class PorAiWindow(Adw.ApplicationWindow):
         input_scroller.set_hexpand(True)
         input_scroller.set_child(self._input_view)
         input_scroller.add_css_class("card")
-        row.append(input_scroller)
+        # Coluna do campo: chips em cima (alinhados ao início do campo) e o
+        # campo embaixo.
+        input_column = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+        input_column.set_hexpand(True)
+        input_column.append(input_scroller)
+        row.append(input_column)
+
+        # Opções em chips, numa linha acima do campo (pesquisa na web,
+        # raciocínio e economia); o botão enviar fica sozinho, redondo, ao
+        # lado do campo.
+        chips_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
+        chips_row.set_halign(Gtk.Align.START)
+        chips_row.set_homogeneous(True)
 
         # Pesquisa na web — vale só para a PRÓXIMA mensagem. Fica aqui, e
         # não em Preferências, de propósito: a busca tem custo extra, e uma
         # opção "esquecida ligada" gastaria créditos em toda conversa. O
         # botão volta a desligar sozinho depois de cada envio.
         self._web_search_button = Gtk.ToggleButton()
-        self._web_search_button.set_icon_name("web-browser-symbolic")
-        self._web_search_button.add_css_class("flat")
+        self._web_search_button.set_label("🌐 " + _("Web"))
+        self._web_search_button.add_css_class("opt-chip")
         self._web_search_button.set_valign(Gtk.Align.END)
         self._web_search_button.connect("toggled", self._on_web_search_toggled)
         self._update_web_search_button()
-        row.append(self._web_search_button)
+        chips_row.append(self._web_search_button)
 
         # Esforço de raciocínio — fica aqui, e não em Preferências, para dar
         # para trocar no meio do trabalho. Diferente da pesquisa na web, a
         # escolha não volta sozinha: é guardada na conversa (ver
         # _set_reasoning_effort).
         self._reasoning_button = Gtk.MenuButton()
-        self._reasoning_button.add_css_class("flat")
+        self._reasoning_button.add_css_class("opt-chip")
         self._reasoning_button.set_valign(Gtk.Align.END)
         self._reasoning_button.set_direction(Gtk.ArrowType.UP)
         self._reasoning_button.set_popover(self._build_reasoning_popover())
         self._update_reasoning_button()
-        row.append(self._reasoning_button)
+        chips_row.append(self._reasoning_button)
 
         self._send_button = Gtk.Button()
         self._send_button.set_icon_name("send-to-symbolic")
         self._send_button.set_tooltip_text(_("Enviar (Enter)"))
         self._send_button.add_css_class("suggested-action")
+        self._send_button.add_css_class("send-circle")
         self._send_button.set_valign(Gtk.Align.END)
         self._send_button.connect("clicked", self._on_send_clicked)
         row.append(self._send_button)
 
+        # Economia de tokens — vale para a conversa inteira (ver
+        # _set_token_saving), por isso não desliga sozinha como a pesquisa.
+        self._token_saving_button = Gtk.ToggleButton()
+        self._token_saving_button.set_label("🪙 " + _("Economia"))
+        self._token_saving_button.add_css_class("opt-chip")
+        self._token_saving_button.set_valign(Gtk.Align.END)
+        self._token_saving_button.connect("toggled", self._on_token_saving_toggled)
+        self._update_token_saving_button()
+        chips_row.append(self._token_saving_button)
+
+        input_column.prepend(chips_row)
         outer.append(row)
         return outer
+
+    _syncing_token_saving = False
+
+    def _on_token_saving_toggled(self, button: Gtk.ToggleButton) -> None:
+        if self._syncing_token_saving:
+            return
+        self._set_token_saving(button.get_active())
+
+    def _set_token_saving(self, value: bool) -> None:
+        self._token_saving = bool(value)
+        # Conversa já salva: grava na hora, sem mudar a ordem da lista.
+        # Conversa nova vai com o valor no primeiro _persist.
+        if self._current_conv_id is not None:
+            self.store.update_fields(
+                self._current_conv_id, {"token_saving": self._token_saving}
+            )
+        self._update_token_saving_button()
+
+    def _update_token_saving_button(self) -> None:
+        """Sincroniza o botão 🪙 com o estado da conversa e destaca-o
+        enquanto a economia estiver ligada."""
+        if not hasattr(self, "_token_saving_button"):
+            return  # ainda montando a interface
+        button = self._token_saving_button
+        self._syncing_token_saving = True
+        try:
+            if button.get_active() != self._token_saving:
+                button.set_active(self._token_saving)
+        finally:
+            self._syncing_token_saving = False
+        if self._token_saving:
+            button.add_css_class("opt-on")
+            button.set_tooltip_text(
+                _("Economia de tokens LIGADA nesta conversa: anexos e planilhas "
+                  "antigos são omitidos do histórico enviado ao modelo. "
+                  "Clique para desligar.")
+            )
+        else:
+            button.remove_css_class("opt-on")
+            button.set_tooltip_text(
+                _("Economizar tokens nesta conversa: omite anexos e planilhas "
+                  "antigos do histórico (o modelo pode não lembrar deles)")
+            )
 
     def _on_web_search_toggled(self, _button: Gtk.ToggleButton) -> None:
         self._update_web_search_button()
@@ -676,8 +788,7 @@ class PorAiWindow(Adw.ApplicationWindow):
             if button.get_active():
                 button.set_active(False)  # dispara "toggled" e volta aqui
                 return
-            button.remove_css_class("suggested-action")
-            button.add_css_class("flat")
+            button.remove_css_class("opt-on")
             button.set_sensitive(False)
             button.set_tooltip_text(
                 _("A pesquisa na web só está disponível nos modelos do OpenRouter.")
@@ -685,15 +796,13 @@ class PorAiWindow(Adw.ApplicationWindow):
             return
         button.set_sensitive(True)
         if button.get_active():
-            button.remove_css_class("flat")
-            button.add_css_class("suggested-action")
+            button.add_css_class("opt-on")
             button.set_tooltip_text(
                 _("Pesquisa na web LIGADA para a próxima mensagem "
                   "(tem custo extra no OpenRouter). Clique para desligar.")
             )
         else:
-            button.remove_css_class("suggested-action")
-            button.add_css_class("flat")
+            button.remove_css_class("opt-on")
             button.set_tooltip_text(
                 _("Pesquisar na web nesta mensagem e mostrar as fontes "
                   "(custo extra; desliga sozinho após o envio)")
@@ -801,6 +910,11 @@ class PorAiWindow(Adw.ApplicationWindow):
             effort, _REASONING_LABELS["auto"]
         )
         self._reasoning_button.set_label(f"💭 {label}")
+        # Destaca o chip quando o nível foi escolhido de fato (≠ Automático).
+        if effort == "auto":
+            self._reasoning_button.remove_css_class("opt-on")
+        else:
+            self._reasoning_button.add_css_class("opt-on")
 
         self._syncing_reasoning = True
         try:
@@ -1581,7 +1695,10 @@ class PorAiWindow(Adw.ApplicationWindow):
         return count if isinstance(count, int) and count > 0 else None
 
     def _history_for_api(self) -> List[Dict[str, str]]:
-        """Histórico enviado ao modelo, com as planilhas antigas degradadas.
+        """Histórico enviado ao modelo. Com a economia de tokens desligada
+        (padrão) vai completo; ligada, aplica-se a degradação abaixo.
+
+        Planilhas antigas degradadas:
 
         Quando a resposta do assistente traz uma planilha, `content` guarda o
         bloco cru (a spec JSON) e `display` guarda o texto com o link
@@ -1599,6 +1716,13 @@ class PorAiWindow(Adw.ApplicationWindow):
         e `display` diferem por outro motivo (o texto dos anexos vai no
         content e não na bolha), e ali o cru é sempre necessário.
         """
+        if not self._token_saving:
+            # Economia desligada: histórico completo, sem compactar nada.
+            return [
+                {"role": m["role"], "content": m.get("content", "")}
+                for m in self._messages
+            ]
+
         last_raw = -1
         for index, message in enumerate(self._messages):
             if (
@@ -2210,6 +2334,8 @@ class PorAiWindow(Adw.ApplicationWindow):
         self._current_conv_id = None
         self._created_at = None
         self._reasoning_effort = self.config.reasoning_effort
+        self._token_saving = False
+        self._update_token_saving_button()
         self._clear_attachments()
 
         child = self._messages_box.get_first_child()
@@ -2279,6 +2405,7 @@ class PorAiWindow(Adw.ApplicationWindow):
             "updated_at": time.time(),
             "model": self._current_model(),
             "reasoning_effort": self._reasoning_effort,
+            "token_saving": self._token_saving,
             "messages": self._messages,
         }
 
@@ -2414,6 +2541,8 @@ class PorAiWindow(Adw.ApplicationWindow):
             self.store.clean_reasoning_effort(data.get("reasoning_effort"))
             or self.config.reasoning_effort
         )
+        self._token_saving = bool(data.get("token_saving", False))
+        self._update_token_saving_button()
         self._messages = [
             {
                 "role": m.get("role", "user"),

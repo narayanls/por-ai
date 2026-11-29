@@ -13,6 +13,7 @@ Estrutura de uma conversa::
       "updated_at": 1719250500.0,
       "model": "openrouter/auto",
       "reasoning_effort": "auto",
+      "token_saving": false,
       "messages": [
         {"role": "user", "content": "<enviado à API>", "display": "<mostrado>"},
         {"role": "assistant", "content": "…", "display": "…"}
@@ -26,6 +27,9 @@ anexos. Para o assistente, ``content`` e ``display`` são iguais.
 ``reasoning_effort`` é o esforço de raciocínio escolhido no botão 💭 para
 aquela conversa (um dos valores de ``REASONING_EFFORT_CHOICES``). Conversas
 antigas não têm o campo; nelas vale o padrão das conversas novas.
+
+``token_saving`` liga a economia de tokens (botão 🪙) naquela conversa. Ausente
+ou falso = histórico enviado completo.
 """
 
 from __future__ import annotations
@@ -187,6 +191,7 @@ class ConversationStore:
                 "updated_at": conversation.get("updated_at"),
                 "model": conversation.get("model", ""),
                 "reasoning_effort": conversation.get("reasoning_effort"),
+                "token_saving": bool(conversation.get("token_saving", False)),
                 "messages": conversation.get("messages", []),
             },
         }
@@ -273,5 +278,7 @@ class ConversationStore:
         effort = self.clean_reasoning_effort(data.get("reasoning_effort"))
         if effort is not None:
             conversation["reasoning_effort"] = effort
+        if data.get("token_saving") is True:
+            conversation["token_saving"] = True
         self.save(conversation)
         return conversation
