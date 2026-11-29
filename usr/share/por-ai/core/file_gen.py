@@ -67,6 +67,11 @@ def capabilities_prompt() -> str:
         "entregue todos na mesma resposta e referencie-os pelo nome "
         "simples (href=\"style.css\"): os arquivos de uma resposta ficam na "
         "mesma pasta.",
+        "Ao entregar VÁRIOS arquivos, cada um vai no seu próprio bloco com "
+        "arquivo=, um depois do outro. Só diga que entregou um arquivo se o "
+        "bloco dele estiver na resposta; se não couberem todos, entregue os "
+        "que couberem e diga claramente quais ficaram faltando, para o "
+        "usuário pedir em seguida.",
         "Use um nome de arquivo simples, sem pastas (html_gen.py, não "
         "core/html_gen.py). Para alterar um arquivo anexado, use o mesmo "
         "nome dele.",
