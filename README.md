@@ -20,7 +20,8 @@ Construído com Python + GTK4/Adwaita.
 
 </div>
 <div align="center">
-<img width="751" height="827" alt="satty-20261005-130107" src="https://github.com/user-attachments/assets/5acc6ff9-907b-499c-99dd-5807d9990cf5" />
+<img width="950" height="1028" alt="screenshot-anonimizado" src="https://github.com/user-attachments/assets/1dcbb42d-b0cb-49d8-aeff-0f33914d43eb" />
+
 </div>
 
 ---
