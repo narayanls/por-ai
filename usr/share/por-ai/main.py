@@ -110,6 +110,25 @@ _ICON_PROBES = (
 _FALLBACK_ICON_THEME = "Adwaita"
 
 
+def _add_app_icon_search_path() -> None:
+    """Faz o ícone "por-ai" ser encontrado também ao rodar direto do código.
+
+    Instalado (.deb, AUR, Flatpak), o ícone já está em
+    /usr/share/icons/hicolor. Rodando do repositório (python3 main.py), ele
+    fica em usr/share/icons, ao lado da pasta do app — é esse caminho que
+    acrescentamos ao tema. Sem isso, a tela inicial mostraria o ícone
+    genérico de reserva.
+    """
+    display = Gdk.Display.get_default()
+    if display is None:
+        return
+    icons_dir = os.path.normpath(os.path.join(APP_DIR, os.pardir, "icons"))
+    if os.path.isdir(icons_dir):
+        theme = Gtk.IconTheme.get_for_display(display)
+        if icons_dir not in (theme.get_search_path() or []):
+            theme.add_search_path(icons_dir)
+
+
 def _ensure_icon_theme() -> bool:
     """Usa o Adwaita quando o tema de ícones do sistema não serve.
 
@@ -155,6 +174,7 @@ class PorAiApplication(Adw.Application):
         # Tema de ícones: confere agora e de novo sempre que o sistema trocar
         # de tema (o portal avisa e o GTK sobrescreve a configuração).
         _ensure_icon_theme()
+        _add_app_icon_search_path()
         settings = Gtk.Settings.get_default()
         if settings is not None:
             settings.connect(

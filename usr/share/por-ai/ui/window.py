@@ -128,6 +128,11 @@ except Exception as _exc:  # pylint: disable=broad-except
 
 APP_VERSION = "0.2.0.7"
 
+# Nomes do ícone do app, em ordem de preferência: "por-ai" (pacote .deb/AUR
+# e Flatpak) e o ID do app (instalado pelo Flatpak). O último é um ícone
+# simbólico genérico, só para nunca mostrar "imagem ausente".
+_APP_ICON_NAMES = ("por-ai", "io.github.narayanls.PorAi", "chat-message-new-symbolic")
+
 _CSS = b"""
 .message-bubble {
     padding: 10px 12px;
@@ -186,6 +191,34 @@ menubutton.opt-chip.opt-on > button {
 button.opt-chip.opt-on:hover,
 menubutton.opt-chip.opt-on > button:hover {
     background: alpha(@accent_bg_color, 0.28);
+}
+/* Caixa de texto arredondada. O conteudo e recortado nos cantos (ver
+   set_overflow em _build_input_area), entao o fundo do GtkSource.View
+   acompanha a curva. A borda ganha a cor de destaque com o foco. */
+.input-box {
+    border-radius: 20px;
+    border: 1px solid alpha(currentColor, 0.12);
+    transition: border-color 150ms ease-out;
+}
+.input-box:focus-within {
+    border-color: alpha(@accent_color, 0.6);
+}
+/* Botao de anexar: mesmo contorno arredondado dos chips (Web, Economia),
+   em formato de circulo do tamanho do botao enviar. */
+button.attach-circle {
+    min-width: 36px;
+    min-height: 36px;
+    padding: 0;
+    border-radius: 999px;
+    border: 1px solid alpha(currentColor, 0.25);
+    background: none;
+    box-shadow: none;
+}
+button.attach-circle:hover {
+    background: alpha(currentColor, 0.08);
+}
+button.attach-circle:active {
+    background: alpha(currentColor, 0.14);
 }
 .send-circle {
     min-width: 36px;
@@ -597,7 +630,7 @@ class PorAiWindow(Adw.ApplicationWindow):
             + " (pdf, odt, ods, odp, xlsx, txt, md, csv, json, py, toml, kdl, lua, sh, bash, fish, css, svg, "
             "png, jpg, webp)"
         )
-        attach_button.add_css_class("flat")
+        attach_button.add_css_class("attach-circle")
         attach_button.set_valign(Gtk.Align.END)
         attach_button.connect("clicked", self._on_attach)
         row.append(attach_button)
@@ -631,8 +664,10 @@ class PorAiWindow(Adw.ApplicationWindow):
         self._input_view.set_accepts_tab(False)
         self._input_view.set_top_margin(8)
         self._input_view.set_bottom_margin(8)
-        self._input_view.set_left_margin(8)
-        self._input_view.set_right_margin(8)
+        # Margens laterais maiores: com os cantos arredondados, o texto
+        # não pode encostar na curva.
+        self._input_view.set_left_margin(14)
+        self._input_view.set_right_margin(14)
 
         # Corretor ortográfico (sublinhado vermelho + sugestões no botão direito).
         self._setup_spellcheck()
@@ -668,6 +703,9 @@ class PorAiWindow(Adw.ApplicationWindow):
         input_scroller.set_hexpand(True)
         input_scroller.set_child(self._input_view)
         input_scroller.add_css_class("card")
+        input_scroller.add_css_class("input-box")
+        # Recorta o conteúdo nos cantos arredondados do cartão.
+        input_scroller.set_overflow(Gtk.Overflow.HIDDEN)
         # Coluna do campo: chips em cima (alinhados ao início do campo) e o
         # campo embaixo.
         input_column = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
@@ -1014,6 +1052,13 @@ class PorAiWindow(Adw.ApplicationWindow):
                 return None
 
             bg_rgb = _rgba_to_rgb(bg_rgba)
+            if bg_rgba.alpha < 1.0:
+                # card_bg_color do Adwaita escuro é translúcido (branco com
+                # 8% de opacidade). Sem mesclar com o fundo da janela, o
+                # campo de entrada ficava branco puro no modo escuro.
+                ok_win, win_rgba = ctx.lookup_color("window_bg_color")
+                base = _rgba_to_rgb(win_rgba) if ok_win else (0.14, 0.14, 0.14)
+                bg_rgb = _blend_over(bg_rgb, bg_rgba.alpha, base)
             # view_fg_color costuma ter transparência (ex.: rgba(0,0,0,0.8));
             # mistura com o fundo para obter a cor que de fato aparece.
             fg_rgb = _blend_over(_rgba_to_rgb(fg_rgba), fg_rgba.alpha, bg_rgb)
@@ -1177,9 +1222,21 @@ class PorAiWindow(Adw.ApplicationWindow):
     # ------------------------------------------------------------------ #
     # Placeholder / boas-vindas                                            #
     # ------------------------------------------------------------------ #
+    @staticmethod
+    def _app_icon_name() -> str:
+        """Primeiro nome de _APP_ICON_NAMES que o tema de ícones conhece."""
+        display = Gdk.Display.get_default()
+        if display is not None:
+            theme = Gtk.IconTheme.get_for_display(display)
+            for name in _APP_ICON_NAMES:
+                if theme.has_icon(name):
+                    return name
+        return _APP_ICON_NAMES[-1]
+
     def _show_placeholder(self) -> None:
         status = Adw.StatusPage()
-        status.set_icon_name("user-available-symbolic")
+        # Ícone do POR.ai (o mesmo do menu de aplicativos e do "Sobre").
+        status.set_icon_name(self._app_icon_name())
         status.set_title("POR.ai")
         status.set_description(
             _("Chat privado com modelos do OpenRouter e da Maritaca.\n"
