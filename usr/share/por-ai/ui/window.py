@@ -127,7 +127,7 @@ except Exception as _exc:  # pylint: disable=broad-except
     _UPDATE_AVAILABLE = False
 
 
-APP_VERSION = "0.2.0.7"
+APP_VERSION = "0.2.0.8"
 
 # Nomes do ícone do app, em ordem de preferência: "por-ai" (pacote .deb/AUR
 # e Flatpak) e o ID do app (instalado pelo Flatpak). O último é um ícone
