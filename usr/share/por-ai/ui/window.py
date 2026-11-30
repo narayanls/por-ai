@@ -385,6 +385,40 @@ button.new-chat-button {
 .conv-group-label.first {
     margin-top: 4px;
 }
+/* Botoes que aparecem com o mouse sobre uma conversa (renomear, exportar,
+   excluir): menores que o padrao, para a linha nao mudar de altura. */
+button.conv-action {
+    min-width: 28px;
+    min-height: 28px;
+    padding: 0;
+}
+/* Linha entre a lista de conversas e o rodape, na cor de destaque e
+   recuada 12 px de cada lado (mesma largura do botao e da busca). Substitui
+   a sombra que o libadwaita desenha no "undershoot" da lista: o GTK so
+   mostra esse elemento quando ha conversas abaixo do fim visivel, entao a
+   linha aparece apenas nesse caso. */
+toolbarview.floating-sidebar scrolledwindow > undershoot.bottom {
+    box-shadow: none;
+    background-color: transparent;
+    background-image: linear-gradient(to right,
+        transparent 12px,
+        alpha(@accent_bg_color, 0.5) 12px,
+        alpha(@accent_bg_color, 0.5) calc(100% - 12px),
+        transparent calc(100% - 12px));
+    background-size: 100% 1px;
+    background-position: center bottom;
+    background-repeat: no-repeat;
+}
+/* Botao "Importar conversa" no rodape da barra lateral. */
+button.sidebar-footer-button {
+    min-height: 26px;
+    border-radius: 12px;
+    background-color: alpha(currentColor, 0.07);
+    box-shadow: none;
+}
+button.sidebar-footer-button:hover {
+    background-color: alpha(currentColor, 0.12);
+}
 .send-circle {
     min-width: 36px;
     min-height: 36px;
@@ -659,16 +693,9 @@ class PorAiWindow(Adw.ApplicationWindow):
         self._chat_search_button.set_tooltip_text(_("Buscar nesta conversa (Ctrl+F)"))
         header.pack_end(self._chat_search_button)
 
-        # Exportar/importar conversa. Fica à esquerda da busca. "Exportar"
-        # fica desativado (pela ação win.export-chat) sem conversa aberta.
-        transfer_menu = Gio.Menu()
-        transfer_menu.append(_("Exportar esta conversa…"), "win.export-chat")
-        transfer_menu.append(_("Importar conversa…"), "win.import-chat")
-        transfer_button = Gtk.MenuButton()
-        transfer_button.set_icon_name("document-send-symbolic")
-        transfer_button.set_menu_model(transfer_menu)
-        transfer_button.set_tooltip_text(_("Exportar ou importar conversa"))
-        header.pack_end(transfer_button)
+        # Exportar e importar saíram do cabeçalho: exportar fica em cada
+        # conversa da barra lateral (botões que aparecem com o mouse) e
+        # importar no rodapé da barra. Os dois continuam no menu principal.
 
         return header
 
@@ -756,6 +783,21 @@ class PorAiWindow(Adw.ApplicationWindow):
         scroller.set_vexpand(True)
         scroller.set_child(self._conv_list)
         view.set_content(scroller)
+
+        # Rodapé: importar conversa (o resultado aparece nesta lista).
+        import_button = Gtk.Button()
+        import_button.set_child(
+            Adw.ButtonContent(
+                icon_name="document-open-symbolic", label=_("Importar conversa")
+            )
+        )
+        import_button.set_action_name("win.import-chat")
+        import_button.add_css_class("sidebar-footer-button")
+        import_button.set_margin_start(12)
+        import_button.set_margin_end(12)
+        import_button.set_margin_top(6)
+        import_button.set_margin_bottom(10)
+        view.add_bottom_bar(import_button)
         return view
 
     @staticmethod
@@ -1508,7 +1550,7 @@ class PorAiWindow(Adw.ApplicationWindow):
         warning_label = Gtk.Label(
             label=(
                 _("Note que há modelos pagos e gratuitos. Através do site do "
-                  "OpenRouter você pode adicionar saldo ou pesquisar pela palavra "
+                  "OpenRouter você pode adicionar saldo ou pesquisar por "
                   "free para encontrar modelos que não geram custos.")
             )
         )
@@ -2858,6 +2900,7 @@ class PorAiWindow(Adw.ApplicationWindow):
         rename = Gtk.Button()
         rename.set_icon_name("document-edit-symbolic")
         rename.add_css_class("flat")
+        rename.add_css_class("conv-action")
         rename.set_tooltip_text(_("Renomear"))
         rename.connect(
             "clicked",
@@ -2865,9 +2908,18 @@ class PorAiWindow(Adw.ApplicationWindow):
         )
         btn_box.append(rename)
 
+        export = Gtk.Button()
+        export.set_icon_name("document-save-symbolic")
+        export.add_css_class("flat")
+        export.add_css_class("conv-action")
+        export.set_tooltip_text(_("Exportar conversa…"))
+        export.connect("clicked", lambda *_: self._on_export_conv(meta["id"]))
+        btn_box.append(export)
+
         delete = Gtk.Button()
         delete.set_icon_name("user-trash-symbolic")
         delete.add_css_class("flat")
+        delete.add_css_class("conv-action")
         delete.set_tooltip_text(_("Excluir"))
         delete.connect("clicked", lambda *_: self._on_delete_conv(meta["id"]))
         btn_box.append(delete)
@@ -3044,6 +3096,7 @@ class PorAiWindow(Adw.ApplicationWindow):
         return f"{name or 'conversa'}.json"
 
     def _on_export_chat(self, *_args) -> None:
+        """Menu principal: exporta a conversa aberta."""
         if not self._messages:
             self._toast(_("Abra uma conversa para exportar."))
             return
@@ -3051,7 +3104,21 @@ class PorAiWindow(Adw.ApplicationWindow):
         # chegando, exporta o que já existe até este momento.
         conversation = self._conversation_snapshot()
         conversation["messages"] = list(self._messages)
+        self._export_conversation(conversation)
 
+    def _on_export_conv(self, conv_id: str) -> None:
+        """Botão de exportar de uma conversa da barra lateral."""
+        if conv_id == self._current_conv_id and self._messages:
+            # A aberta pode ter uma resposta chegando: usa o que está na tela.
+            self._on_export_chat()
+            return
+        conversation = self.store.load(conv_id)
+        if not conversation or not conversation.get("messages"):
+            self._toast(_("Não foi possível abrir a conversa."))
+            return
+        self._export_conversation(conversation)
+
+    def _export_conversation(self, conversation: Dict[str, Any]) -> None:
         dialog = Gtk.FileDialog()
         dialog.set_title(_("Exportar conversa"))
         dialog.set_initial_name(self._export_file_name(conversation["title"]))
