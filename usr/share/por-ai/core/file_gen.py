@@ -7,9 +7,15 @@ Quando o modelo entrega um arquivo inteiro, ele marca o bloco com o nome:
     ...conteúdo completo...
     ```
 
-O app grava o conteúdo em ``~/.local/share/por-ai/files/<id>/html_gen.py``
-e troca o bloco por um link. Todos os arquivos de uma mesma resposta vão
-para a mesma pasta ``<id>``: uma página dividida em index.html, style.css
+O app grava o conteúdo em
+``~/.local/share/por-ai/files/<assunto>_<AAAA-MM-DD_HHMM>/html_gen.py``
+e troca o bloco por um link. O ``<assunto>`` vem do título da conversa
+(ver core/naming.py) ou, sem ele, do nome do primeiro arquivo — assim a
+pasta é reconhecível no gerenciador de arquivos, e as versões de uma
+mesma conversa ficam lado a lado, em ordem cronológica.
+
+Todos os arquivos de uma mesma resposta vão para a mesma pasta: uma
+página dividida em index.html, style.css
 e script.js continua funcionando, porque as referências relativas entre
 eles batem. Cada resposta ganha uma pasta nova, então pedir ajustes nunca
 sobrescreve a versão anterior. O arquivo já sai com o nome certo, e a pessoa
@@ -36,9 +42,9 @@ from __future__ import annotations
 import logging
 import os
 import re
-import uuid
 from typing import Callable, List, Optional, Tuple
 
+from core import naming
 from core.i18n import _, ngettext
 
 logger = logging.getLogger(__name__)
@@ -227,13 +233,35 @@ def files_dir(user_data_dir: str) -> Optional[str]:
     return path
 
 
+def _new_folder(user_data_dir: str, name_hint: Optional[str],
+                first_file: str) -> Optional[str]:
+    """Cria a pasta desta resposta; None se não for possível."""
+    base = files_dir(user_data_dir)
+    if base is None:
+        return None
+    subject = naming.pick_subject(
+        sentence=name_hint,
+        fallback=os.path.splitext(first_file)[0] or first_file,
+    )
+    try:
+        return naming.make_unique_dir(base, subject)
+    except OSError as exc:
+        logger.warning("Não foi possível criar a pasta em %s: %s", base, exc)
+        return None
+
+
 def save_generated_files(
     text: str,
     user_data_dir: str,
     to_uri: Callable[[str], str],
     truncated: bool = False,
+    name_hint: Optional[str] = None,
 ) -> str:
     """Troca cada bloco com nome de arquivo por um link para o arquivo gravado.
+
+    ``name_hint``: título da conversa, usado para nomear a pasta da
+    resposta. Sem ele (ou se for genérico, "Nova conversa"), a pasta leva
+    o nome do primeiro arquivo: ``html-gen_2026-11-30_1230/html_gen.py``.
 
     ``truncated``: a resposta foi cortada pelo limite de tokens. Um bloco
     sem cerca de fechamento, nesse caso, é um arquivo pela metade e fica
@@ -265,8 +293,7 @@ def save_generated_files(
             content += "\n"
 
         if not folder:
-            base = files_dir(user_data_dir)
-            folder.append(os.path.join(base, uuid.uuid4().hex[:12]) if base else None)
+            folder.append(_new_folder(user_data_dir, name_hint, filename))
         if folder[0] is None:
             return match.group(0)
         # Mesmo nome duas vezes na mesma resposta: a segunda vira nome-2.ext
@@ -279,7 +306,6 @@ def save_generated_files(
         used_names.add(filename.lower())
         path = os.path.join(folder[0], filename)
         try:
-            os.makedirs(folder[0], exist_ok=True)
             with open(path, "w", encoding="utf-8", newline="") as handle:
                 handle.write(content)
         except OSError as exc:

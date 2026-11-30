@@ -1536,6 +1536,9 @@ class PorAiWindow(Adw.ApplicationWindow):
             on_retry=self._on_retry,
             web_search=web_search,
             reasoning_effort=self._reasoning_effort,
+            # Nome dos arquivos gerados (imagens, planilhas, pastas de
+            # arquivos): o título da conversa, o mesmo da barra lateral.
+            name_hint=self._conversation_title(),
         )
         if started:
             # Desliga só depois que o pedido saiu: se o envio falhar antes
@@ -2379,6 +2382,15 @@ class PorAiWindow(Adw.ApplicationWindow):
                     return first_line[:50]
         return _("Nova conversa")
 
+    def _conversation_title(self) -> str:
+        """Título atual da conversa: o salvo em disco (que inclui um nome
+        dado em "Renomear") ou, sem ele, o derivado da 1ª mensagem."""
+        if self._current_conv_id is not None:
+            saved = self.store.load(self._current_conv_id)
+            if saved and saved.get("title"):
+                return str(saved["title"])
+        return self._derive_title()
+
     def _persist(self) -> None:
         if not self._messages:
             return
@@ -2393,11 +2405,7 @@ class PorAiWindow(Adw.ApplicationWindow):
         """Monta o dicionário da conversa aberta, no formato do storage."""
         # Prefere o título salvo em disco: assim um nome dado em "Renomear"
         # vai junto na exportação.
-        title = self._derive_title()
-        if self._current_conv_id is not None:
-            saved = self.store.load(self._current_conv_id)
-            if saved and saved.get("title"):
-                title = saved["title"]
+        title = self._conversation_title()
         return {
             "id": self._current_conv_id,
             "title": title,

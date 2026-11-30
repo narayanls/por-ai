@@ -46,6 +46,7 @@ try:
     from odf.table import Table, TableCell, TableColumn, TableRow
     from odf.text import P
     from odf.draw import Frame as DrawFrame, Image as DrawImage
+    from odf import dc as odf_dc
     ODS_BACKEND = True
 except ImportError:
     ODS_BACKEND = False
@@ -127,8 +128,12 @@ def capabilities_prompt() -> str:
         f"cercado com ```{preferred} (ou ```xlsx apenas se o usuário pedir "
         "Excel explicitamente) contendo APENAS um JSON válido, sem texto "
         "fora da cerca, no formato:",
-        '{"sheet_name": "...", "columns": ["Col1", "Col2", ...], '
+        '{"title": "...", "sheet_name": "...", "columns": ["Col1", "Col2", ...], '
         '"rows": [[v1, v2, ...], ...], "style": {"header_bg": "RRGGBB", ...}}',
+        "'title' é o nome do arquivo que o usuário vai ver: curto e "
+        "descritivo do conteúdo (ex.: \"Elenco do Time X 2026\"), nunca "
+        "genérico como \"Planilha\" ou \"Dados\". 'sheet_name' é o nome "
+        "da aba (até 31 caracteres).",
         "'style' é opcional (cores em hex sem #: header_bg, header_fg, "
         "row_bg, alt_row_bg, row_fg, border). Escolha as cores conforme o "
         "pedido; se o usuário citar um tema conhecido (everforest, gruvbox, "
@@ -216,6 +221,17 @@ def _parse_spec(
     return columns, rows, style, sheet_name, chart_spec
 
 
+def _doc_title(spec: Dict[str, Any]) -> Optional[str]:
+    """Título opcional da planilha (chave ``title``). Também dá nome ao
+    arquivo (ChatAssistant._sheet_link); aqui vai para os metadados do
+    documento, que o LibreOffice e o Excel mostram em Propriedades."""
+    title = spec.get("title")
+    if not isinstance(title, str):
+        return None
+    title = " ".join(title.split())
+    return title[:200] or None
+
+
 def _column_widths(columns: Sequence[str], rows: Sequence[list]) -> List[int]:
     """Largura em caracteres por coluna, com teto pra não estourar a janela."""
     widths = []
@@ -262,6 +278,9 @@ def _build_xlsx(spec: Dict[str, Any], path: str) -> str:
     wb = Workbook()
     ws = wb.active
     ws.title = sheet_name
+    title = _doc_title(spec)
+    if title:
+        wb.properties.title = title
 
     edge = Side(style="thin", color=style["border"])
     border = Border(left=edge, right=edge, top=edge, bottom=edge)
@@ -360,6 +379,9 @@ def _build_ods(spec: Dict[str, Any], path: str) -> str:
     columns, rows, style, sheet_name, chart_spec = _parse_spec(spec)
 
     doc = OpenDocumentSpreadsheet()
+    title = _doc_title(spec)
+    if title:
+        doc.meta.addElement(odf_dc.Title(text=title))
 
     def _cell_style(name: str, bg: str, fg: str, bold: bool, center: bool):
         cell_style = Style(name=name, family="table-cell")

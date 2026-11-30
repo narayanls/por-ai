@@ -40,7 +40,6 @@ import os
 import re
 import threading
 import time
-import uuid
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
 from gi.repository import GLib
@@ -109,6 +108,7 @@ from core.sheet_gen import (
 from core import slide_gen
 # file_gen só usa a biblioteca padrão: arquivos completos estão sempre ativos.
 from core import file_gen
+from core import naming
 from core.i18n import _
 
 
@@ -573,6 +573,11 @@ class ChatAssistant:
         # lado do "Enviar", guardado em cada conversa). None = usa o padrão
         # da config.
         reasoning_effort: Optional[str] = None,
+        # name_hint: título da conversa (o mesmo da barra lateral). Dá nome
+        # às imagens, planilhas e pastas de arquivos geradas nesta resposta
+        # ("dados-time-x_2026-11-30_1230.ods" em vez de "<uuid>.ods"). Ver
+        # core/naming.py. None = nomes tirados só do conteúdo gerado.
+        name_hint: Optional[str] = None,
     ) -> bool:
         with self._lock:
             if self._inflight:
@@ -583,7 +588,11 @@ class ChatAssistant:
         threading.Thread(
             target=self._worker,
             args=(model, messages, on_delta, on_done, on_error, on_usage, on_reasoning, on_retry),
-            kwargs={"web_search": web_search, "reasoning_effort": reasoning_effort},
+            kwargs={
+                "web_search": web_search,
+                "reasoning_effort": reasoning_effort,
+                "name_hint": name_hint,
+            },
             daemon=True,
         ).start()
         return True
@@ -661,6 +670,7 @@ class ChatAssistant:
         on_retry: Optional[Callable[[int, int, float], None]] = None,
         web_search: bool = False,
         reasoning_effort: Optional[str] = None,
+        name_hint: Optional[str] = None,
     ) -> None:
         try:
             maritaca = is_maritaca_model(model)
@@ -858,7 +868,7 @@ class ChatAssistant:
                     continue
 
             if images:
-                markdown_links = self._save_generated_images(images)
+                markdown_links = self._save_generated_images(images, name_hint)
                 if markdown_links:
                     # Nome próprio: `extra` acima é o dict de kwargs da API.
                     suffix = ("\n\n" if full.strip() else "") + markdown_links
@@ -884,10 +894,11 @@ class ChatAssistant:
                     display, GLib.get_user_data_dir(),
                     lambda path: GLib.filename_to_uri(path, None),
                     truncated=truncated,
+                    name_hint=name_hint,
                 )
-                display = ChatAssistant._save_generated_spreadsheets(display)
-                display = ChatAssistant._save_generated_presentations(display)
-                display = ChatAssistant._save_untagged_specs(display)
+                display = ChatAssistant._save_generated_spreadsheets(display, name_hint)
+                display = ChatAssistant._save_generated_presentations(display, name_hint)
+                display = ChatAssistant._save_untagged_specs(display, name_hint)
 
             # Resposta cortada pelo limite de tokens: uma planilha ou
             # apresentação longa chega com o JSON pela metade e fica crua na
@@ -1253,9 +1264,13 @@ class ChatAssistant:
     )
 
     @staticmethod
-    def _save_generated_images(image_urls: List[str]) -> str:
+    def _save_generated_images(image_urls: List[str], name_hint: Optional[str] = None) -> str:
         """Salva imagens geradas pelo modelo (data URIs base64) em disco e
-        devolve um bloco Markdown com links clicáveis para cada uma."""
+        devolve um bloco Markdown com links clicáveis para cada uma.
+
+        O nome vem do título da conversa: "Desenhe um gato astronauta" →
+        ``gato-astronauta_2026-11-30_1230.png`` (``-2``, ``-3``... quando o
+        modelo devolve várias imagens de uma vez)."""
         if not image_urls:
             return ""
         images_dir = os.path.join(GLib.get_user_data_dir(), "por-ai", "images")
@@ -1264,6 +1279,7 @@ class ChatAssistant:
         except OSError:
             return ""
 
+        subject = naming.pick_subject(sentence=name_hint, fallback=_("Imagem gerada"))
         links: List[str] = []
         for url in image_urls:
             if not isinstance(url, str):
@@ -1281,8 +1297,7 @@ class ChatAssistant:
                 raw = base64.b64decode(b64data)
             except Exception:
                 continue
-            filename = f"{uuid.uuid4().hex}{ext}"
-            path = os.path.join(images_dir, filename)
+            path = naming.unique_path(images_dir, subject, ext)
             try:
                 with open(path, "wb") as f:
                     f.write(raw)
@@ -1305,7 +1320,7 @@ class ChatAssistant:
         return path
 
     @staticmethod
-    def _save_generated_spreadsheets(text: str) -> str:
+    def _save_generated_spreadsheets(text: str, name_hint: Optional[str] = None) -> str:
         """Converte blocos de planilha da resposta em arquivos locais.
 
         Três formatos são aceitos:
@@ -1323,6 +1338,9 @@ class ChatAssistant:
         original é preservado na resposta. Sumir com os dados do usuário
         por causa de uma falha de conversão seria pior do que mostrá-los
         crus.
+
+        ``name_hint`` (título da conversa) dá nome ao arquivo quando a spec
+        não traz um nome útil — ver _sheet_link.
         """
         directory = ChatAssistant._spreadsheets_dir()
         if directory is None:
@@ -1336,14 +1354,16 @@ class ChatAssistant:
             if not isinstance(spec, dict):
                 logger.info("Bloco de planilha com JSON inválido")
                 return match.group(0)
-            link = ChatAssistant._sheet_link(spec, match.group(1).lower())
+            link = ChatAssistant._sheet_link(spec, match.group(1).lower(), name_hint)
             return link or match.group(0)
 
         def _save_csv(match: re.Match) -> str:
             content = match.group(1).strip()
             if not content:
                 return match.group(0)
-            path = os.path.join(directory, f"{uuid.uuid4().hex}.csv")
+            # CSV não tem título nem nome de aba: só a conversa nomeia.
+            subject = naming.pick_subject(sentence=name_hint, fallback=_("Planilha"))
+            path = naming.unique_path(directory, subject, "csv")
             try:
                 with open(path, "w", encoding="utf-8", newline="") as handle:
                     handle.write(content)
@@ -1357,10 +1377,18 @@ class ChatAssistant:
         return ChatAssistant._RE_CSV_BLOCK.sub(_save_csv, text)
 
     @staticmethod
-    def _sheet_link(spec: Dict[str, Any], fmt: str = "") -> Optional[str]:
+    def _sheet_link(
+        spec: Dict[str, Any], fmt: str = "", name_hint: Optional[str] = None
+    ) -> Optional[str]:
         """Gera a planilha descrita por ``spec`` e devolve o link Markdown,
         ou None se não for possível (o chamador mantém o bloco original).
-        ``fmt`` vazio = formato preferido (ods)."""
+        ``fmt`` vazio = formato preferido (ods).
+
+        Nome do arquivo, primeiro que for útil: ``title`` da spec (se o
+        modelo mandar), ``sheet_name``, título do gráfico, título da
+        conversa. Nomes padrão como "Planilha1" ou "Sheet" são pulados:
+        ``vendas-q3_2026-11-30_1230.ods``.
+        """
         formats = available_formats()
         if not formats:
             return None
@@ -1374,7 +1402,12 @@ class ChatAssistant:
             if fmt:
                 logger.info("Backend %s ausente, gerando em %s", fmt, formats[0])
             fmt = formats[0]
-        path = os.path.join(directory, f"{uuid.uuid4().hex}.{fmt}")
+        chart = spec.get("chart") if isinstance(spec.get("chart"), dict) else {}
+        subject = naming.pick_subject(
+            spec.get("title"), spec.get("sheet_name"), chart.get("title"),
+            sentence=name_hint, fallback=_("Planilha"),
+        )
+        path = naming.unique_path(directory, subject, fmt)
         try:
             build_sheet(spec, path, fmt)
         except (SheetSpecError, OSError, ValueError) as exc:
@@ -1395,14 +1428,15 @@ class ChatAssistant:
         return path
 
     @staticmethod
-    def _presentation_link(spec: Any) -> Optional[str]:
+    def _presentation_link(spec: Any, name_hint: Optional[str] = None) -> Optional[str]:
         """Gera a apresentação descrita por ``spec`` e devolve o link
         Markdown, ou None se não for possível.
 
         O nome do arquivo vem do título da apresentação ("Resultados Q3" →
-        resultados-q3-1a2b3c4d.odp): é o nome que a pessoa vê ao anexar o
-        arquivo num e-mail. O sufixo aleatório evita sobrescrever uma
-        versão anterior quando ela pede ajustes.
+        resultados-q3_2026-11-30_1230.odp): é o nome que a pessoa vê ao
+        anexar o arquivo num e-mail. Sem título útil, vale o da conversa.
+        A data e hora (mais ``-2``, ``-3`` se preciso) evitam sobrescrever
+        a versão anterior quando ela pede ajustes, e as mantêm em ordem.
         """
         if not slide_gen.available():
             return None
@@ -1411,8 +1445,10 @@ class ChatAssistant:
             return None
         try:
             title, _theme, _slides = slide_gen.parse_spec(spec)
-            name = f"{slide_gen.filename_slug(title)}-{uuid.uuid4().hex[:8]}.odp"
-            path = os.path.join(directory, name)
+            subject = naming.pick_subject(
+                title, sentence=name_hint, fallback=_("Apresentação")
+            )
+            path = naming.unique_path(directory, subject, "odp")
             slide_gen.build_presentation(spec, path)
         except (slide_gen.SlideSpecError, OSError, ValueError) as exc:
             logger.info("Falha ao gerar apresentação: %s", exc)
@@ -1421,7 +1457,7 @@ class ChatAssistant:
         return "[" + _("Baixar apresentação (.{ext})").format(ext="odp") + f"]({uri})"
 
     @staticmethod
-    def _save_generated_presentations(text: str) -> str:
+    def _save_generated_presentations(text: str, name_hint: Optional[str] = None) -> str:
         """Converte blocos ```odp da resposta em arquivos .odp locais.
 
         Mesmas regras de _save_generated_spreadsheets: se o bloco não puder
@@ -1439,7 +1475,7 @@ class ChatAssistant:
             if spec is None:
                 logger.info("Bloco de apresentação com JSON inválido")
                 return match.group(0)
-            return ChatAssistant._presentation_link(spec) or match.group(0)
+            return ChatAssistant._presentation_link(spec, name_hint) or match.group(0)
 
         return ChatAssistant._RE_SLIDES_BLOCK.sub(_save, text)
 
@@ -1471,16 +1507,16 @@ class ChatAssistant:
         return None
 
     @staticmethod
-    def _spec_link(spec: Any) -> Optional[str]:
+    def _spec_link(spec: Any, name_hint: Optional[str] = None) -> Optional[str]:
         kind = ChatAssistant._classify_spec(spec)
         if kind == "slides":
-            return ChatAssistant._presentation_link(spec)
+            return ChatAssistant._presentation_link(spec, name_hint)
         if kind == "sheet":
-            return ChatAssistant._sheet_link(spec)
+            return ChatAssistant._sheet_link(spec, name_hint=name_hint)
         return None
 
     @staticmethod
-    def _save_untagged_specs(text: str) -> str:
+    def _save_untagged_specs(text: str, name_hint: Optional[str] = None) -> str:
         """Rede de segurança para modelos que não seguem a cerca pedida.
 
         Os modelos da Maritaca, por exemplo, tendem a cercar o JSON com
@@ -1500,7 +1536,7 @@ class ChatAssistant:
             if not raw.startswith("{"):
                 return match.group(0)
             spec = ChatAssistant._load_json_lenient(raw)
-            return ChatAssistant._spec_link(spec) or match.group(0)
+            return ChatAssistant._spec_link(spec, name_hint) or match.group(0)
 
         if "```" in text:
             return ChatAssistant._RE_ANY_FENCE.sub(_fenced, text)
@@ -1512,7 +1548,7 @@ class ChatAssistant:
             if parsed is None:
                 continue
             spec, length = parsed
-            link = ChatAssistant._spec_link(spec)
+            link = ChatAssistant._spec_link(spec, name_hint)
             if link:
                 return text[:begin] + link + text[begin + length:]
         return text

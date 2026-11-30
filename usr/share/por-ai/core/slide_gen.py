@@ -112,7 +112,6 @@ _DEFAULT_THEME = {
 }
 
 _RE_HEX = re.compile(r"[0-9A-F]{6}")
-_RE_SLUG = re.compile(r"[^a-z0-9]+")
 
 LAYOUTS = ("title", "section", "bullets", "two_columns", "table", "chart")
 
@@ -345,13 +344,10 @@ def parse_spec(spec: Dict[str, Any]) -> Tuple[str, Dict[str, str], List[Dict[str
 
 def filename_slug(title: str) -> str:
     """Nome de arquivo legível a partir do título ("Resultados Q3" →
-    "resultados-q3"), só ASCII para não depender do sistema de arquivos."""
-    import unicodedata
-    ascii_title = (
-        unicodedata.normalize("NFKD", title).encode("ascii", "ignore").decode("ascii")
-    )
-    slug = _RE_SLUG.sub("-", ascii_title.lower()).strip("-")
-    return slug[:50].rstrip("-") or "apresentacao"
+    "resultados-q3"), só ASCII para não depender do sistema de arquivos.
+    Mantida por compatibilidade; a regra mora em core/naming.py."""
+    from core import naming
+    return naming.slugify(title, 50) or "apresentacao"
 
 
 # ── Estimativa de espaço ─────────────────────────────────────────────────────
