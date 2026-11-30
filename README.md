@@ -20,7 +20,11 @@ Construído com Python + GTK4/Adwaita.
 
 </div>
 <div align="center">
-<img width="950" height="1028" alt="screenshot-anonimizado" src="https://github.com/user-attachments/assets/1dcbb42d-b0cb-49d8-aeff-0f33914d43eb" />
+
+
+https://github.com/user-attachments/assets/b95d7ac0-5257-49f7-b5f3-f9c3728cc042
+
+
 
 </div>
 
