@@ -304,7 +304,7 @@ msgstr "Spreadsheet"
 
 #: usr/share/por-ai/core/storage.py:89 usr/share/por-ai/core/storage.py:153
 msgid "Conversa"
-msgstr "Conversation"
+msgstr "chat"
 
 #: usr/share/por-ai/core/storage.py:209
 msgid "O arquivo não é um JSON válido."
@@ -312,15 +312,15 @@ msgstr "The file is not valid JSON."
 
 #: usr/share/por-ai/core/storage.py:214
 msgid "O arquivo não contém uma conversa do POR.ai."
-msgstr "The file does not contain a POR.ai conversation."
+msgstr "The file does not contain a POR.ai chat."
 
 #: usr/share/por-ai/core/storage.py:220
 msgid "A conversa importada não tem mensagens."
-msgstr "The imported conversation has no messages."
+msgstr "The imported chat has no messages."
 
 #: usr/share/por-ai/core/storage.py:229
 msgid "Conversa importada"
-msgstr "Imported conversation"
+msgstr "Imported chat"
 
 #: usr/share/por-ai/core/updater.py:223
 #, python-brace-format
@@ -634,7 +634,7 @@ msgid ""
 "através do OpenRouter. Opcional se você usar só a Maritaca."
 msgstr ""
 "Your key is saved locally in ~/.config/por-ai/config.json (permission 0600)."
-" The content of your conversations is sent to the provider of the chosen "
+" The content of your chats is sent to the provider of the chosen "
 "model through OpenRouter. Optional if you only use Maritaca."
 
 #: usr/share/por-ai/ui/preferences.py:112
@@ -707,7 +707,7 @@ msgid ""
 "Maritaca, sem passar pelo OpenRouter. Opcional se você usar só o OpenRouter."
 msgstr ""
 "Maritaca AI API key (Sabiá models), created at plataforma.maritaca.ai. It is"
-" saved in the same local file as the OpenRouter key. Conversations with "
+" saved in the same local file as the OpenRouter key. chats with "
 "maritaca/… models go straight to Maritaca, without going through OpenRouter."
 " Optional if you only use OpenRouter."
 
@@ -776,7 +776,7 @@ msgstr "System prompt"
 
 #: usr/share/por-ai/ui/preferences.py:361
 msgid "Instrução enviada no início de toda conversa."
-msgstr "Instruction sent at the start of every conversation."
+msgstr "Instruction sent at the start of every chat."
 
 #: usr/share/por-ai/ui/preferences.py:375
 msgid "Restaurar padrão"
@@ -875,7 +875,7 @@ msgstr "Try again"
 
 #: usr/share/por-ai/ui/window.py:286
 msgid "Mostrar/ocultar conversas"
-msgstr "Show/hide conversations"
+msgstr "Show/hide chats"
 
 #: usr/share/por-ai/ui/window.py:298 usr/share/por-ai/ui/window.py:986
 msgid "Selecionar modelo"
@@ -884,15 +884,15 @@ msgstr "Select model"
 #: usr/share/por-ai/ui/window.py:308 usr/share/por-ai/ui/window.py:314
 #: usr/share/por-ai/ui/window.py:2002
 msgid "Nova conversa"
-msgstr "New conversation"
+msgstr "New chat"
 
 #: usr/share/por-ai/ui/window.py:315
 msgid "Exportar conversa…"
-msgstr "Export conversation…"
+msgstr "Export chat…"
 
 #: usr/share/por-ai/ui/window.py:316 usr/share/por-ai/ui/window.py:348
 msgid "Importar conversa…"
-msgstr "Import conversation…"
+msgstr "Import chat…"
 
 #: usr/share/por-ai/ui/window.py:317
 msgid "Atualizar modelos"
@@ -912,27 +912,27 @@ msgstr "Menu"
 
 #: usr/share/por-ai/ui/window.py:341
 msgid "Buscar nesta conversa (Ctrl+F)"
-msgstr "Search this conversation (Ctrl+F)"
+msgstr "Search this chat (Ctrl+F)"
 
 #: usr/share/por-ai/ui/window.py:347
 msgid "Exportar esta conversa…"
-msgstr "Export this conversation…"
+msgstr "Export this chat…"
 
 #: usr/share/por-ai/ui/window.py:352
 msgid "Exportar ou importar conversa"
-msgstr "Export or import conversation"
+msgstr "Export or import chat"
 
 #: usr/share/por-ai/ui/window.py:362
 msgid "Conversas"
-msgstr "Conversations"
+msgstr "chats"
 
 #: usr/share/por-ai/ui/window.py:368
 msgid "Buscar conversas"
-msgstr "Search conversations"
+msgstr "Search chats"
 
 #: usr/share/por-ai/ui/window.py:380
 msgid "Buscar por nome da conversa…"
-msgstr "Search by conversation name…"
+msgstr "Search by chat name…"
 
 #: usr/share/por-ai/ui/window.py:486
 #, python-brace-format
@@ -978,7 +978,7 @@ msgid ""
 "geram custos."
 msgstr ""
 "Note that there are paid and free models. On the OpenRouter website you can "
-"add credit or search for free to find models that cost nothing."
+"add credit or search for the free word to find models that cost nothing."
 
 #: usr/share/por-ai/ui/window.py:888
 msgid "Buscar modelo…"
@@ -1029,7 +1029,7 @@ msgstr "Stop"
 
 #: usr/share/por-ai/ui/window.py:1543
 msgid "Buscar nesta conversa…"
-msgstr "Search this conversation…"
+msgstr "Search this chat…"
 
 #: usr/share/por-ai/ui/window.py:1567
 msgid "Anterior (Shift+Enter)"
@@ -1114,11 +1114,11 @@ msgstr "%m/%d/%Y"
 
 #: usr/share/por-ai/ui/window.py:2146
 msgid "Não foi possível abrir a conversa."
-msgstr "Could not open the conversation."
+msgstr "Could not open the chat."
 
 #: usr/share/por-ai/ui/window.py:2222
 msgid "Renomear conversa"
-msgstr "Rename conversation"
+msgstr "Rename chat"
 
 #: usr/share/por-ai/ui/window.py:2223
 msgid "Digite o novo nome:"
@@ -1130,7 +1130,7 @@ msgstr "Cancel"
 
 #: usr/share/por-ai/ui/window.py:2270
 msgid "Conversas do POR.ai (JSON)"
-msgstr "POR.ai conversations (JSON)"
+msgstr "POR.ai chats (JSON)"
 
 #: usr/share/por-ai/ui/window.py:2275
 msgid "Todos os arquivos"
@@ -1138,11 +1138,11 @@ msgstr "All files"
 
 #: usr/share/por-ai/ui/window.py:2289
 msgid "Abra uma conversa para exportar."
-msgstr "Open a conversation to export."
+msgstr "Open a chat to export."
 
 #: usr/share/por-ai/ui/window.py:2297
 msgid "Exportar conversa"
-msgstr "Export conversation"
+msgstr "Export chat"
 
 #: usr/share/por-ai/ui/window.py:2315
 msgid "Não foi possível salvar nesse local."
@@ -1150,16 +1150,16 @@ msgstr "Could not save to that location."
 
 #: usr/share/por-ai/ui/window.py:2321
 msgid "Falha ao exportar a conversa."
-msgstr "Failed to export the conversation."
+msgstr "Failed to export the chat."
 
 #: usr/share/por-ai/ui/window.py:2324
 #, python-brace-format
 msgid "Conversa exportada para {name}."
-msgstr "Conversation exported to {name}."
+msgstr "chat exported to {name}."
 
 #: usr/share/por-ai/ui/window.py:2329
 msgid "Importar conversa"
-msgstr "Import conversation"
+msgstr "Import chat"
 
 #: usr/share/por-ai/ui/window.py:2342
 msgid "Não foi possível abrir esse arquivo."
@@ -1171,7 +1171,7 @@ msgstr "Could not read the file."
 
 #: usr/share/por-ai/ui/window.py:2359
 msgid "Conversa importada."
-msgstr "Conversation imported."
+msgstr "chat imported."
 
 #: usr/share/por-ai/ui/window.py:2363
 msgid "Configure a chave da API para buscar modelos."
@@ -1325,14 +1325,14 @@ msgid ""
 "botão 💭, ao lado do campo de mensagem, e é guardado em cada conversa."
 msgstr ""
 "Applies only to OpenRouter models. The reasoning effort is in the 💭 "
-"button, next to the message field, and is saved in each conversation."
+"button, next to the message field, and is saved in each chat."
 
 #: usr/share/por-ai/ui/window.py:719
 msgid ""
 "Guardado nesta conversa. Conversas novas começam com o último nível "
 "escolhido."
 msgstr ""
-"Saved in this conversation. New conversations start with the last level "
+"Saved in this chat. New chats start with the last level "
 "chosen."
 
 #: usr/share/por-ai/ui/window.py:816
@@ -1349,7 +1349,7 @@ msgstr "This model doesn't allow adjusting its reasoning."
 
 #: usr/share/por-ai/ui/window.py:826
 msgid "Esforço de raciocínio nesta conversa: {level}. {description}"
-msgstr "Reasoning effort in this conversation: {level}. {description}"
+msgstr "Reasoning effort in this chat: {level}. {description}"
 
 #: usr/share/por-ai/ui/window.py:834
 msgid "O S5 pensa sem mostrar o raciocínio, só a resposta."
@@ -1474,8 +1474,160 @@ msgstr "Saver"
 
 #: usr/share/por-ai/ui/window.py
 msgid "Economia de tokens LIGADA nesta conversa: anexos e planilhas antigos são omitidos do histórico enviado ao modelo. Clique para desligar."
-msgstr "Token saver ON for this conversation: old attachments and spreadsheets are omitted from the history sent to the model. Click to turn off."
+msgstr "Token saver ON for this chat: old attachments and spreadsheets are omitted from the history sent to the model. Click to turn off."
 
 #: usr/share/por-ai/ui/window.py
 msgid "Economizar tokens nesta conversa: omite anexos e planilhas antigos do histórico (o modelo pode não lembrar deles)"
-msgstr "Save tokens in this conversation: omits old attachments and spreadsheets from the history (the model may not remember them)"
+msgstr "Save tokens in this chat: omits old attachments and spreadsheets from the history (the model may not remember them)"
+
+#: usr/share/por-ai/ui/preferences.py:401
+msgid ""
+"Vale só para os modelos que suportam essa função. O esforço de raciocínio "
+"fica no botão 💭, ao lado do campo de mensagem, e é guardado em cada "
+"conversa."
+msgstr ""
+"Applies only to models that support this feature. The reasoning effort is in "
+"the 💭 button, next to the message field, and is saved in each chat."
+
+#: usr/share/por-ai/ui/window.py:143
+msgid "Resumo acadêmico"
+msgstr "Academic summary"
+
+#: usr/share/por-ai/ui/window.py:144
+msgid "Ideias, argumentos e síntese por capítulo"
+msgstr "Ideas, arguments and synthesis by chapter"
+
+#: usr/share/por-ai/ui/window.py:145
+msgid ""
+"Resuma o texto em anexo. Se houver capítulos ou seções, organize o resumo "
+"por eles e, em cada um, apresente:\n"
+"- a ideia central;\n"
+"- o que é contestado ou posto em oposição a ela, se houver;\n"
+"- os principais argumentos que a sustentam;\n"
+"- os autores citados mais relevantes para a argumentação.\n"
+"Indique a página nas citações diretas. No final, faça uma síntese em tópicos "
+"de cada capítulo."
+msgstr ""
+"Summarize the attached text. If there are chapters or sections, organize the "
+"summary by them and, for each one, present:\n"
+"- the central idea;\n"
+"- what is challenged or set in opposition to it, if anything;\n"
+"- the main arguments that support it;\n"
+"- the cited authors most relevant to the argument.\n"
+"Give the page number for direct quotations. At the end, write a bullet-point "
+"synthesis of each chapter."
+
+#: usr/share/por-ai/ui/window.py:157
+msgid "Criar planilha"
+msgstr "Create spreadsheet"
+
+#: usr/share/por-ai/ui/window.py:158
+msgid "Tabela .ods com gráfico, pronta para editar"
+msgstr ".ods table with a chart, ready to edit"
+
+#: usr/share/por-ai/ui/window.py:159
+#, python-brace-format
+msgid ""
+"Crie uma planilha .ods a partir dos dados abaixo (ou do arquivo em anexo, se "
+"houver). Nomeie as colunas de forma objetiva e clara, trate os números como "
+"valores numéricos e, se os dados permitirem, inclua um gráfico que ajude a "
+"comparar os resultados.\n"
+"\n"
+"Dados ou assunto: {cursor}"
+msgstr ""
+"Create an .ods spreadsheet from the data below (or from the attached file, "
+"if any). Name the columns clearly and objectively, treat numbers as numeric "
+"values and, if the data allows, include a chart that helps compare the "
+"results.\n"
+"\n"
+"Data or topic: {cursor}"
+
+#: usr/share/por-ai/ui/window.py:169
+msgid "Montar apresentação"
+msgstr "Create presentation"
+
+#: usr/share/por-ai/ui/window.py:170
+msgid "Slides .odp com notas do apresentador"
+msgstr ".odp slides with speaker notes"
+
+#: usr/share/por-ai/ui/window.py:171
+#, python-brace-format
+msgid ""
+"Monte uma apresentação de slides com capa, divisórias entre as partes, "
+"tópicos curtos e um slide de encerramento. Use tabela ou gráfico quando "
+"houver dados e escreva nas notas do apresentador o que falar em cada slide. "
+"Se houver arquivo em anexo, use-o como base.\n"
+"\n"
+"Cores: {cursor}\n"
+"Público: \n"
+"Texto para conteúdo: \n"
+"Número de slides: "
+msgstr ""
+"Create a slide presentation with a cover, dividers between the sections, "
+"short bullet points and a closing slide. Use a table or chart when there is "
+"data, and write in the speaker notes what to say on each slide. If a file is "
+"attached, use it as the basis.\n"
+"\n"
+"Colors: {cursor}\n"
+"Audience: \n"
+"Content text: \n"
+"Number of slides: "
+
+#: usr/share/por-ai/ui/window.py:184
+msgid "Ajustar configuração"
+msgstr "Adjust configuration"
+
+#: usr/share/por-ai/ui/window.py:185
+msgid "Hyprland, Noctalia, Niri e outros"
+msgstr "Hyprland, Noctalia, Niri and others"
+
+#: usr/share/por-ai/ui/window.py:186
+#, python-brace-format
+msgid ""
+"Preciso ajustar uma configuração no Linux que estou usando. Se faltar alguma "
+"informação essencial, pergunte antes. Entregue o arquivo completo, com "
+"comentários curtos, e explique como aplicar e como desfazer. Se eu anexar um "
+"arquivo de configuração, altere só o necessário e mantenha o resto igual.\n"
+"\n"
+"Distro: {cursor}\n"
+"Compositor: \n"
+"Shell: \n"
+"O que preciso: "
+msgstr ""
+"I need to adjust a configuration on the Linux system I'm using. If any "
+"essential information is missing, ask first. Deliver the complete file, with "
+"short comments, and explain how to apply it and how to undo it. If I attach "
+"a configuration file, change only what is necessary and keep the rest the "
+"same.\n"
+"\n"
+"Distro: {cursor}\n"
+"Compositor: \n"
+"Shell: \n"
+"What I need: "
+
+#: usr/share/por-ai/ui/window.py:741
+msgid "Sem data"
+msgstr "No date"
+
+#: usr/share/por-ai/ui/window.py:746
+msgid "Hoje"
+msgstr "Today"
+
+#: usr/share/por-ai/ui/window.py:748
+msgid "Ontem"
+msgstr "Yesterday"
+
+#. TRANSLATORS: formato do GLib para o grupo de conversas
+#. (ex.: "%B %-d" em inglês).
+#: usr/share/por-ai/ui/window.py:753
+msgid "%-d de %B"
+msgstr "%B %-d"
+
+#. TRANSLATORS: idem, com o ano (ex.: "%B %-d, %Y" em inglês).
+#: usr/share/por-ai/ui/window.py:756
+msgid "%-d de %B de %Y"
+msgstr "%B %-d, %Y"
+
+#: usr/share/por-ai/ui/window.py:950
+msgid "Web"
+msgstr "Web"

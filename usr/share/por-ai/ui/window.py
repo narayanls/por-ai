@@ -16,6 +16,7 @@ from __future__ import annotations
 import logging
 import os
 import time
+from datetime import date
 import unicodedata
 from typing import Any, Dict, List, Optional
 import gi
@@ -23,7 +24,7 @@ import re
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import Adw, Gdk, Gio, GLib, GObject, Gtk
+from gi.repository import Adw, Gdk, Gio, GLib, GObject, Gtk, Pango
 
 # Corretor ortográfico (opcional). A libspelling desta versão faz o realce
 # via GtkSourceView, então precisamos também do GtkSource. Se qualquer um
@@ -132,6 +133,72 @@ APP_VERSION = "0.2.0.7"
 # e Flatpak) e o ID do app (instalado pelo Flatpak). O último é um ícone
 # simbólico genérico, só para nunca mostrar "imagem ausente".
 _APP_ICON_NAMES = ("por-ai", "io.github.narayanls.PorAi", "chat-message-new-symbolic")
+
+# Prompts semi-prontos da tela inicial. Cada um: (emoji, título, descrição,
+# texto colocado no campo, precisa de anexo). O texto só PREENCHE o campo —
+# nada é enviado sem o usuário revisar e apertar Enter.
+_PROMPT_SUGGESTIONS = (
+    (
+        "📄",
+        _("Resumo acadêmico"),
+        _("Ideias, argumentos e síntese por capítulo"),
+        _("Resuma o texto em anexo. Se houver capítulos ou seções, organize "
+          "o resumo por eles e, em cada um, apresente:\n"
+          "- a ideia central;\n"
+          "- o que é contestado ou posto em oposição a ela, se houver;\n"
+          "- os principais argumentos que a sustentam;\n"
+          "- os autores citados mais relevantes para a argumentação.\n"
+          "Indique a página nas citações diretas. No final, faça uma "
+          "síntese em tópicos de cada capítulo."),
+        True,
+    ),
+    (
+        "📊",
+        _("Criar planilha"),
+        _("Tabela .ods com gráfico, pronta para editar"),
+        _("Crie uma planilha .ods a partir dos dados abaixo (ou do arquivo "
+          "em anexo, se houver). Nomeie as colunas de forma objetiva e clara, "
+          "trate os números como valores numéricos e, se os dados "
+          "permitirem, inclua um gráfico que ajude a comparar os "
+          "resultados.\n\n"
+          "Dados ou assunto: {cursor}"),
+        False,
+    ),
+    (
+        "🖼️",
+        _("Montar apresentação"),
+        _("Slides .odp com notas do apresentador"),
+        _("Monte uma apresentação de slides com capa, divisórias entre as "
+          "partes, tópicos curtos e um slide de encerramento. Use tabela ou "
+          "gráfico quando houver dados e escreva nas notas do apresentador o "
+          "que falar em cada slide. Se houver arquivo em anexo, use-o como "
+          "base.\n\n"
+          "Cores: {cursor}\n"
+          "Público: \n"
+          "Texto para conteúdo: \n"
+          "Número de slides: "),
+        False,
+    ),
+    (
+        "🐧",
+        _("Ajustar configuração"),
+        _("Hyprland, Noctalia, Niri e outros"),
+        _("Preciso ajustar uma configuração no Linux que estou usando. Se "
+          "faltar alguma informação essencial, pergunte antes. Entregue o "
+          "arquivo completo, com comentários curtos, e explique como aplicar "
+          "e como desfazer. Se eu anexar um arquivo de configuração, altere "
+          "só o necessário e mantenha o resto igual.\n\n"
+          "Distro: {cursor}\n"
+          "Compositor: \n"
+          "Shell: \n"
+          "O que preciso: "),
+        False,
+    ),
+)
+
+# Marca, dentro do texto de um prompt, onde o cursor deve ficar depois do
+# clique (o primeiro campo a preencher). Sem a marca, o cursor vai ao fim.
+_PROMPT_CURSOR = "{cursor}"
 
 _CSS = b"""
 .message-bubble {
@@ -245,6 +312,16 @@ menubutton.model-outline > button:hover {
 menubutton.model-outline > button:checked {
     background: alpha(currentColor, 0.12);
 }
+/* Bolinha na cor de destaque do tema, dentro do seletor de modelo. O brilho
+   suave em volta (box-shadow) deixa a cor mais viva sem aumentar o ponto. */
+.model-dot {
+    min-width: 8px;
+    min-height: 8px;
+    border-radius: 999px;
+    background-color: @accent_bg_color;
+    box-shadow: 0 0 0 2px alpha(@accent_bg_color, 0.22),
+                0 0 6px alpha(@accent_bg_color, 0.65);
+}
 /* Busca da barra lateral: campo fixo, preenchido e arredondado, sem
    contorno (fica com a borda de destaque so quando esta em foco). */
 entry.sidebar-search {
@@ -259,6 +336,54 @@ entry.sidebar-search:hover {
 }
 entry.sidebar-search image {
     opacity: 0.7;
+}
+/* Cartoes de prompt semi-pronto na tela inicial. */
+button.suggestion-card {
+    padding: 12px 16px;
+    border-radius: 14px;
+    background-color: @card_bg_color;
+    border: 1px solid alpha(currentColor, 0.10);
+    box-shadow: none;
+}
+button.suggestion-card:hover {
+    background-color: mix(@card_bg_color, @accent_bg_color, 0.08);
+    border-color: alpha(@accent_color, 0.40);
+}
+.suggestion-title {
+    font-weight: 600;
+}
+.suggestion-emoji {
+    font-size: 1.35em;
+}
+/* Barra lateral em cartao arredondado, solto das bordas da janela. O
+   painel por tras fica com a cor do conteudo, para o vao nao aparecer. */
+overlay-split-view > widget.sidebar-pane,
+.sidebar-pane {
+    background-color: @window_bg_color;
+    border: none;
+    box-shadow: none;
+}
+.floating-sidebar {
+    margin: 8px 4px 8px 8px;
+    border-radius: 14px;
+    background-color: @sidebar_bg_color;
+    border: 1px solid alpha(currentColor, 0.08);
+}
+/* Botao "Nova conversa" no topo da barra lateral. */
+button.new-chat-button {
+    min-height: 26px;
+    border-radius: 12px;
+    font-weight: 600;
+}
+/* Titulos dos grupos de data na lista de conversas. */
+.conv-group-label {
+    font-size: 0.9em;
+    font-weight: 700;
+    opacity: 0.55;
+    margin: 18px 14px 4px 22px;
+}
+.conv-group-label.first {
+    margin-top: 4px;
 }
 .send-circle {
     min-width: 36px;
@@ -480,17 +605,27 @@ class PorAiWindow(Adw.ApplicationWindow):
         self._model_button = Gtk.MenuButton()
         self._model_button.set_tooltip_text(_("Selecionar modelo"))
         self._model_button.add_css_class("model-outline")
-        self._model_button.set_label(self._short_model_label(self._selected_model_id))
+        # Conteúdo próprio (bolinha na cor de destaque + nome do modelo), em
+        # vez de set_label: assim a bolinha fica dentro do contorno. A seta
+        # do menu continua aparecendo por causa de always_show_arrow.
+        model_content = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+        model_dot = Gtk.Box()
+        model_dot.add_css_class("model-dot")
+        model_dot.set_valign(Gtk.Align.CENTER)
+        model_content.append(model_dot)
+        self._model_label = Gtk.Label()
+        self._model_label.set_ellipsize(Pango.EllipsizeMode.END)
+        self._model_label.set_max_width_chars(32)
+        model_content.append(self._model_label)
+        self._model_button.set_child(model_content)
+        self._model_button.set_always_show_arrow(True)
+        self._set_model_button_label(self._selected_model_id)
         self._model_popover = self._build_model_popover()
         self._model_button.set_popover(self._model_popover)
         header.set_title_widget(self._model_button)
 
-        # Botão "nova conversa".
-        new_button = Gtk.Button()
-        new_button.set_icon_name("document-new-symbolic")
-        new_button.set_tooltip_text(_("Nova conversa"))
-        new_button.set_action_name("win.new-chat")
-        header.pack_start(new_button)
+        # "Nova conversa" fica no topo da barra lateral (ver _build_sidebar);
+        # com a barra oculta, continua no menu e no atalho Ctrl+N.
 
         # Menu principal.
         menu = Gio.Menu()
@@ -539,12 +674,50 @@ class PorAiWindow(Adw.ApplicationWindow):
 
     def _build_sidebar(self) -> Gtk.Widget:
         view = Adw.ToolbarView()
+        # Barra lateral como um cartão arredondado, solto das bordas da
+        # janela (ver .floating-sidebar no CSS). O recorte deixa o cabeçalho
+        # e a lista dentro dos cantos arredondados.
+        view.add_css_class("floating-sidebar")
+        view.set_overflow(Gtk.Overflow.HIDDEN)
 
-        header = Adw.HeaderBar()
-        header.set_show_end_title_buttons(False)
-        header.set_title_widget(Adw.WindowTitle(title=_("Conversas"), subtitle=""))
+        # Topo da barra lateral: botão "Nova conversa" no lugar do título
+        # "Conversas". Fica fora de um Adw.HeaderBar de propósito: o
+        # cabeçalho tem margens internas que mudam de tema para tema, e aqui
+        # o botão usa as MESMAS margens do campo de busca logo abaixo, para
+        # os dois terem sempre a mesma largura.
+        top = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+        top.set_margin_top(10)
+        top.set_margin_bottom(8)
 
-        view.add_top_bar(header)
+        # Botões da janela do lado esquerdo (fechar/minimizar), para quem usa
+        # esse layout. Fica oculto quando o lado esquerdo não tem botões.
+        start_controls = Gtk.WindowControls(side=Gtk.PackType.START)
+        start_controls.set_halign(Gtk.Align.START)
+        start_controls.set_margin_start(6)
+        start_controls.bind_property(
+            "empty", start_controls, "visible",
+            GObject.BindingFlags.SYNC_CREATE | GObject.BindingFlags.INVERT_BOOLEAN,
+        )
+        top.append(start_controls)
+
+        new_button = Gtk.Button()
+        new_button.set_child(
+            Adw.ButtonContent(icon_name="list-add-symbolic", label=_("Nova conversa"))
+        )
+        new_button.set_tooltip_text(_("Nova conversa") + " (Ctrl+N)")
+        new_button.set_action_name("win.new-chat")
+        new_button.add_css_class("suggested-action")
+        new_button.add_css_class("new-chat-button")
+        new_button.set_hexpand(True)
+        new_button.set_margin_start(12)
+        new_button.set_margin_end(12)
+        top.append(new_button)
+
+        # WindowHandle: arrastar pelo topo da barra lateral continua movendo
+        # a janela, como acontecia com o cabeçalho.
+        handle = Gtk.WindowHandle()
+        handle.set_child(top)
+        view.add_top_bar(handle)
 
         # Campo de busca sempre visível logo abaixo do título, em vez do
         # botão que mostrava/escondia uma Gtk.SearchBar. Esc limpa o campo.
@@ -573,6 +746,8 @@ class PorAiWindow(Adw.ApplicationWindow):
         self._conv_list.set_selection_mode(Gtk.SelectionMode.SINGLE)
         self._conv_list.connect("row-activated", self._on_conv_activated)
         self._conv_list.set_filter_func(self._filter_conv_row)
+        # Títulos de grupo por data ("Hoje", "Ontem", "27 de novembro").
+        self._conv_list.set_header_func(self._conv_list_header)
         # Digitar com a lista em foco leva o texto direto para a busca.
         self._sidebar_search_entry.set_key_capture_widget(self._conv_list)
 
@@ -582,6 +757,50 @@ class PorAiWindow(Adw.ApplicationWindow):
         scroller.set_child(self._conv_list)
         view.set_content(scroller)
         return view
+
+    @staticmethod
+    def _conv_group(epoch) -> tuple:
+        """(chave, rótulo) do grupo de data de uma conversa."""
+        if not epoch:
+            return (0, _("Sem data"))
+        day = date.fromtimestamp(float(epoch))
+        today = date.today()
+        delta = (today - day).days
+        if delta <= 0:
+            return (today.toordinal(), _("Hoje"))
+        if delta == 1:
+            return (day.toordinal(), _("Ontem"))
+        moment = GLib.DateTime.new_from_unix_local(int(epoch))
+        if day.year == today.year:
+            # TRANSLATORS: formato do GLib para o grupo de conversas
+            # (ex.: "%B %-d" em inglês).
+            label = moment.format(_("%-d de %B"))
+        else:
+            # TRANSLATORS: idem, com o ano (ex.: "%B %-d, %Y" em inglês).
+            label = moment.format(_("%-d de %B de %Y"))
+        return (day.toordinal(), label or day.isoformat())
+
+    @staticmethod
+    def _conv_time(epoch) -> str:
+        if not epoch:
+            return ""
+        return time.strftime("%H:%M", time.localtime(float(epoch)))
+
+    @staticmethod
+    def _conv_list_header(row: Gtk.ListBoxRow, before: Optional[Gtk.ListBoxRow]) -> None:
+        """Põe o título do grupo acima da primeira conversa de cada data.
+
+        O GtkListBox considera só as linhas visíveis, então a busca por nome
+        mantém os títulos certos para o que sobrou na lista."""
+        key = getattr(row, "_group_key", None)
+        if before is not None and getattr(before, "_group_key", None) == key:
+            row.set_header(None)
+            return
+        label = Gtk.Label(label=getattr(row, "_group_label", ""), xalign=0.0)
+        label.add_css_class("conv-group-label")
+        if before is None:
+            label.add_css_class("first")
+        row.set_header(label)
 
     def _on_sidebar_search_changed(self, entry: Gtk.SearchEntry) -> None:
         self._sidebar_search_text = entry.get_text().strip().lower()
@@ -1289,7 +1508,7 @@ class PorAiWindow(Adw.ApplicationWindow):
         warning_label = Gtk.Label(
             label=(
                 _("Note que há modelos pagos e gratuitos. Através do site do "
-                  "OpenRouter você pode adicionar saldo ou pesquisar por "
+                  "OpenRouter você pode adicionar saldo ou pesquisar pela palavra "
                   "free para encontrar modelos que não geram custos.")
             )
         )
@@ -1301,10 +1520,77 @@ class PorAiWindow(Adw.ApplicationWindow):
         warning_box.append(warning_icon)
         warning_box.append(warning_label)
 
-        status.set_child(warning_box)
+        # Prompts semi-prontos (acima do aviso).
+        extras = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=22)
+        # Grade de 2 colunas, centralizada (com um cartão só, fica no meio).
+        cards = Gtk.Grid()
+        cards.set_halign(Gtk.Align.CENTER)
+        cards.set_column_spacing(8)
+        cards.set_row_spacing(8)
+        cards.set_column_homogeneous(True)
+        for index, (emoji, label, hint, prompt, needs_file) in enumerate(
+            _PROMPT_SUGGESTIONS
+        ):
+            cards.attach(
+                self._make_suggestion_card(emoji, label, hint, prompt, needs_file),
+                index % 2, index // 2, 1, 1,
+            )
+        extras.append(cards)
+        extras.append(warning_box)
+
+        status.set_child(extras)
 
         self._placeholder = status
         self._messages_box.append(status)
+
+    def _make_suggestion_card(
+        self, emoji: str, label: str, hint: str, prompt: str, needs_file: bool
+    ) -> Gtk.Button:
+        button = Gtk.Button()
+        button.add_css_class("suggestion-card")
+        button.set_tooltip_text(prompt.replace(_PROMPT_CURSOR, "…"))
+
+        box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
+        icon = Gtk.Label(label=emoji)
+        icon.add_css_class("suggestion-emoji")
+        icon.set_valign(Gtk.Align.CENTER)
+        box.append(icon)
+
+        texts = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
+        title = Gtk.Label(label=label, xalign=0.0)
+        title.add_css_class("suggestion-title")
+        subtitle = Gtk.Label(label=hint, xalign=0.0)
+        subtitle.add_css_class("caption")
+        subtitle.add_css_class("dim-label")
+        texts.append(title)
+        texts.append(subtitle)
+        box.append(texts)
+
+        button.set_child(box)
+        button.connect("clicked", self._on_suggestion_clicked, prompt, needs_file)
+        return button
+
+    def _on_suggestion_clicked(self, _button, prompt: str, needs_file: bool) -> None:
+        """Põe o prompt no campo, com o cursor no fim, sem enviar.
+
+        Se já houver texto digitado, ele é mantido depois do prompt (vira um
+        pedido extra). Se o prompt precisa de arquivo e ainda não há anexo,
+        abre o seletor de arquivos."""
+        buffer = self._input_view.get_buffer()
+        typed = buffer.get_text(
+            buffer.get_start_iter(), buffer.get_end_iter(), False
+        ).strip()
+        # Posição do cursor = onde estava a marca {cursor}, se houver.
+        cursor_at = prompt.find(_PROMPT_CURSOR)
+        prompt = prompt.replace(_PROMPT_CURSOR, "")
+        buffer.set_text(f"{prompt}\n\n{typed}" if typed else prompt)
+        if cursor_at >= 0:
+            buffer.place_cursor(buffer.get_iter_at_offset(cursor_at))
+        else:
+            buffer.place_cursor(buffer.get_end_iter())
+        self._input_view.grab_focus()
+        if needs_file and not self._pending_attachments:
+            self._on_attach(None)
 
     def _clear_placeholder(self) -> None:
         if getattr(self, "_placeholder", None) is not None:
@@ -1400,7 +1686,7 @@ class PorAiWindow(Adw.ApplicationWindow):
         model_id = row.get_name()
         if model_id:
             self._selected_model_id = model_id
-            self._model_button.set_label(self._short_model_label(model_id))
+            self._set_model_button_label(model_id)
             self.config.default_model = model_id
             self.config.save()
             self._update_web_search_button()
@@ -1423,6 +1709,10 @@ class PorAiWindow(Adw.ApplicationWindow):
         
              
 
+    def _set_model_button_label(self, model_id: Optional[str]) -> None:
+        """Atualiza o nome no seletor de modelo (ao lado da bolinha)."""
+        self._model_label.set_text(self._short_model_label(model_id))
+
     @staticmethod
     def _short_model_label(model_id: Optional[str]) -> str:
         """Mostra só a parte após a '/' para não sobrecarregar o header.
@@ -1438,7 +1728,7 @@ class PorAiWindow(Adw.ApplicationWindow):
         if not model_id:
             return
         self._selected_model_id = model_id
-        self._model_button.set_label(self._short_model_label(model_id))
+        self._set_model_button_label(model_id)
         # Garante que o modelo esteja na lista.
         if model_id not in self._model_list:
             self._model_list.insert(0, model_id)
@@ -2533,6 +2823,8 @@ class PorAiWindow(Adw.ApplicationWindow):
         # Usado por _filter_conv_row() pra busca por nome, sem diferenciar
         # maiúsculas/minúsculas.
         row._search_title = str(meta.get("title", "")).lower()
+        # Grupo por data (ver _conv_list_header).
+        row._group_key, row._group_label = self._conv_group(meta.get("updated_at"))
 
         box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
         box.set_margin_top(6)
@@ -2549,7 +2841,8 @@ class PorAiWindow(Adw.ApplicationWindow):
         title.set_max_width_chars(24)
         text_box.append(title)
 
-        subtitle = Gtk.Label(label=self._relative_time(meta["updated_at"]))
+        # A data já está no título do grupo; aqui vai só o horário.
+        subtitle = Gtk.Label(label=self._conv_time(meta["updated_at"]))
         subtitle.set_xalign(0.0)
         subtitle.add_css_class("caption")
         subtitle.add_css_class("dim-label")
@@ -2589,25 +2882,6 @@ class PorAiWindow(Adw.ApplicationWindow):
         row.add_controller(motion)
 
         return row
-
-    @staticmethod
-    def _relative_time(epoch: float) -> str:
-        if not epoch:
-            return ""
-        delta = max(0, int(time.time() - epoch))
-        if delta < 60:
-            return _("agora")
-        if delta < 3600:
-            return _("há {n} min").format(n=delta // 60)
-        if delta < 86400:
-            return _("há {n} h").format(n=delta // 3600)
-        if delta < 172800:
-            return _("ontem")
-        if delta < 604800:
-            days = delta // 86400
-            return ngettext("há {n} dia", "há {n} dias", days).format(n=days)
-        # TRANSLATORS: formato de data do strftime (ex.: %m/%d/%Y em inglês).
-        return time.strftime(_("%d/%m/%Y"), time.localtime(epoch))
 
     def _on_conv_activated(self, _listbox, row: Gtk.ListBoxRow) -> None:
         conv_id = row.get_name()

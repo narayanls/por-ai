@@ -986,11 +986,11 @@ msgstr ""
 #: usr/share/por-ai/ui/window.py:848
 msgid ""
 "Note que há modelos pagos e gratuitos. Através do site do OpenRouter você "
-"pode adicionar saldo ou pesquisar por free para encontrar modelos que não "
+"pode adicionar saldo ou pesquisar pela palavra free para encontrar modelos que não "
 "geram custos."
 msgstr ""
 "Ten en cuenta que hay modelos de pago y gratuitos. En el sitio de OpenRouter"
-" puedes añadir saldo o buscar free para encontrar modelos sin costo."
+" puedes añadir saldo o buscar la palabra free para encontrar modelos sin costo."
 
 #: usr/share/por-ai/ui/window.py:888
 msgid "Buscar modelo…"
@@ -1497,3 +1497,156 @@ msgstr "Ahorro de tokens ACTIVADO en esta conversación: los adjuntos y hojas de
 #: usr/share/por-ai/ui/window.py
 msgid "Economizar tokens nesta conversa: omite anexos e planilhas antigos do histórico (o modelo pode não lembrar deles)"
 msgstr "Ahorrar tokens en esta conversación: omite adjuntos y hojas de cálculo antiguos del historial (el modelo puede no recordarlos)"
+
+#: usr/share/por-ai/ui/preferences.py:401
+msgid ""
+"Vale só para os modelos que suportam essa função. O esforço de raciocínio "
+"fica no botão 💭, ao lado do campo de mensagem, e é guardado em cada "
+"conversa."
+msgstr ""
+"Solo aplica a los modelos que admiten esta función. El esfuerzo de "
+"razonamiento está en el botón 💭, junto al campo de mensaje, y se guarda en "
+"cada conversación."
+
+#: usr/share/por-ai/ui/window.py:143
+msgid "Resumo acadêmico"
+msgstr "Resumen académico"
+
+#: usr/share/por-ai/ui/window.py:144
+msgid "Ideias, argumentos e síntese por capítulo"
+msgstr "Ideas, argumentos y síntesis por capítulo"
+
+#: usr/share/por-ai/ui/window.py:145
+msgid ""
+"Resuma o texto em anexo. Se houver capítulos ou seções, organize o resumo "
+"por eles e, em cada um, apresente:\n"
+"- a ideia central;\n"
+"- o que é contestado ou posto em oposição a ela, se houver;\n"
+"- os principais argumentos que a sustentam;\n"
+"- os autores citados mais relevantes para a argumentação.\n"
+"Indique a página nas citações diretas. No final, faça uma síntese em tópicos "
+"de cada capítulo."
+msgstr ""
+"Resume el texto adjunto. Si hay capítulos o secciones, organiza el resumen "
+"según ellos y, en cada uno, presenta:\n"
+"- la idea central;\n"
+"- lo que se cuestiona o se contrapone a ella, si lo hay;\n"
+"- los principales argumentos que la sostienen;\n"
+"- los autores citados más relevantes para la argumentación.\n"
+"Indica la página en las citas directas. Al final, haz una síntesis en puntos "
+"de cada capítulo."
+
+#: usr/share/por-ai/ui/window.py:157
+msgid "Criar planilha"
+msgstr "Crear hoja de cálculo"
+
+#: usr/share/por-ai/ui/window.py:158
+msgid "Tabela .ods com gráfico, pronta para editar"
+msgstr "Tabla .ods con gráfico, lista para editar"
+
+#: usr/share/por-ai/ui/window.py:159
+#, python-brace-format
+msgid ""
+"Crie uma planilha .ods a partir dos dados abaixo (ou do arquivo em anexo, se "
+"houver). Nomeie as colunas de forma objetiva e clara, trate os números como "
+"valores numéricos e, se os dados permitirem, inclua um gráfico que ajude a "
+"comparar os resultados.\n"
+"\n"
+"Dados ou assunto: {cursor}"
+msgstr ""
+"Crea una hoja de cálculo .ods a partir de los datos de abajo (o del archivo "
+"adjunto, si lo hay). Nombra las columnas de forma objetiva y clara, trata "
+"los números como valores numéricos y, si los datos lo permiten, incluye un "
+"gráfico que ayude a comparar los resultados.\n"
+"\n"
+"Datos o tema: {cursor}"
+
+#: usr/share/por-ai/ui/window.py:169
+msgid "Montar apresentação"
+msgstr "Crear presentación"
+
+#: usr/share/por-ai/ui/window.py:170
+msgid "Slides .odp com notas do apresentador"
+msgstr "Diapositivas .odp con notas del orador"
+
+#: usr/share/por-ai/ui/window.py:171
+#, python-brace-format
+msgid ""
+"Monte uma apresentação de slides com capa, divisórias entre as partes, "
+"tópicos curtos e um slide de encerramento. Use tabela ou gráfico quando "
+"houver dados e escreva nas notas do apresentador o que falar em cada slide. "
+"Se houver arquivo em anexo, use-o como base.\n"
+"\n"
+"Cores: {cursor}\n"
+"Público: \n"
+"Texto para conteúdo: \n"
+"Número de slides: "
+msgstr ""
+"Crea una presentación de diapositivas con portada, separadores entre las "
+"partes, puntos breves y una diapositiva de cierre. Usa una tabla o un "
+"gráfico cuando haya datos y escribe en las notas del orador qué decir en "
+"cada diapositiva. Si hay un archivo adjunto, úsalo como base.\n"
+"\n"
+"Colores: {cursor}\n"
+"Público: \n"
+"Texto para el contenido: \n"
+"Número de diapositivas: "
+
+#: usr/share/por-ai/ui/window.py:184
+msgid "Ajustar configuração"
+msgstr "Ajustar configuración"
+
+#: usr/share/por-ai/ui/window.py:185
+msgid "Hyprland, Noctalia, Niri e outros"
+msgstr "Hyprland, Noctalia, Niri y otros"
+
+#: usr/share/por-ai/ui/window.py:186
+#, python-brace-format
+msgid ""
+"Preciso ajustar uma configuração no Linux que estou usando. Se faltar alguma "
+"informação essencial, pergunte antes. Entregue o arquivo completo, com "
+"comentários curtos, e explique como aplicar e como desfazer. Se eu anexar um "
+"arquivo de configuração, altere só o necessário e mantenha o resto igual.\n"
+"\n"
+"Distro: {cursor}\n"
+"Compositor: \n"
+"Shell: \n"
+"O que preciso: "
+msgstr ""
+"Necesito ajustar una configuración en el Linux que estoy usando. Si falta "
+"alguna información esencial, pregunta antes. Entrega el archivo completo, "
+"con comentarios breves, y explica cómo aplicarlo y cómo deshacerlo. Si "
+"adjunto un archivo de configuración, cambia solo lo necesario y mantén el "
+"resto igual.\n"
+"\n"
+"Distro: {cursor}\n"
+"Compositor: \n"
+"Shell: \n"
+"Lo que necesito: "
+
+#: usr/share/por-ai/ui/window.py:741
+msgid "Sem data"
+msgstr "Sin fecha"
+
+#: usr/share/por-ai/ui/window.py:746
+msgid "Hoje"
+msgstr "Hoy"
+
+#: usr/share/por-ai/ui/window.py:748
+msgid "Ontem"
+msgstr "Ayer"
+
+#. TRANSLATORS: formato do GLib para o grupo de conversas
+#. (ex.: "%B %-d" em inglês).
+#: usr/share/por-ai/ui/window.py:753
+msgid "%-d de %B"
+msgstr "%-d de %B"
+
+#. TRANSLATORS: idem, com o ano (ex.: "%B %-d, %Y" em inglês).
+#: usr/share/por-ai/ui/window.py:756
+msgid "%-d de %B de %Y"
+msgstr "%-d de %B de %Y"
+
+#: usr/share/por-ai/ui/window.py:950
+msgid "Web"
+msgstr "Web"
