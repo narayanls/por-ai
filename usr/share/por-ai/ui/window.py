@@ -220,6 +220,46 @@ button.attach-circle:hover {
 button.attach-circle:active {
     background: alpha(currentColor, 0.14);
 }
+/* Aviso de modelos pagos/gratuitos na tela inicial. */
+.notice-card {
+    padding: 10px 14px;
+    border-radius: 12px;
+    background-color: alpha(@warning_color, 0.10);
+    border: 1px solid alpha(@warning_color, 0.25);
+}
+.notice-card image {
+    color: @warning_color;
+}
+/* Seletor de modelo no cabecalho: contorno arredondado, mesmo estilo dos
+   chips da area de entrada (Web, Economia). */
+menubutton.model-outline > button {
+    padding: 4px 14px;
+    border-radius: 999px;
+    border: 1px solid alpha(currentColor, 0.25);
+    background: none;
+    box-shadow: none;
+}
+menubutton.model-outline > button:hover {
+    background: alpha(currentColor, 0.08);
+}
+menubutton.model-outline > button:checked {
+    background: alpha(currentColor, 0.12);
+}
+/* Busca da barra lateral: campo fixo, preenchido e arredondado, sem
+   contorno (fica com a borda de destaque so quando esta em foco). */
+entry.sidebar-search {
+    min-height: 34px;
+    border-radius: 10px;
+    background-color: alpha(currentColor, 0.07);
+    box-shadow: none;
+    outline-color: alpha(@accent_color, 0.5);
+}
+entry.sidebar-search:hover {
+    background-color: alpha(currentColor, 0.10);
+}
+entry.sidebar-search image {
+    opacity: 0.7;
+}
 .send-circle {
     min-width: 36px;
     min-height: 36px;
@@ -439,7 +479,7 @@ class PorAiWindow(Adw.ApplicationWindow):
 
         self._model_button = Gtk.MenuButton()
         self._model_button.set_tooltip_text(_("Selecionar modelo"))
-        self._model_button.add_css_class("flat")
+        self._model_button.add_css_class("model-outline")
         self._model_button.set_label(self._short_model_label(self._selected_model_id))
         self._model_popover = self._build_model_popover()
         self._model_button.set_popover(self._model_popover)
@@ -504,42 +544,27 @@ class PorAiWindow(Adw.ApplicationWindow):
         header.set_show_end_title_buttons(False)
         header.set_title_widget(Adw.WindowTitle(title=_("Conversas"), subtitle=""))
 
-        # Botão de busca no canto superior — alterna a barra de busca abaixo
-        # do cabeçalho (padrão GNOME: Gtk.SearchBar ligado a um toggle).
-        self._sidebar_search_button = Gtk.ToggleButton()
-        self._sidebar_search_button.set_icon_name("system-search-symbolic")
-        self._sidebar_search_button.set_tooltip_text(_("Buscar conversas"))
-        header.pack_start(self._sidebar_search_button)
-        #new_button = Gtk.Button()
-        #new_button.set_icon_name("document-new-symbolic")
-        #new_button.set_tooltip_text("Nova conversa")
-        #new_button.set_action_name("win.new-chat")
-        #header.pack_start(new_button)
         view.add_top_bar(header)
 
-        # Barra de busca: fica escondida (altura zero) até o botão ser
-        # ativado ou o usuário digitar com a lista em foco.
+        # Campo de busca sempre visível logo abaixo do título, em vez do
+        # botão que mostrava/escondia uma Gtk.SearchBar. Esc limpa o campo.
         self._sidebar_search_entry = Gtk.SearchEntry()
-        self._sidebar_search_entry.set_placeholder_text(_("Buscar por nome da conversa…"))
+        # Reaproveita o texto "Buscar conversas", que já tem tradução.
+        self._sidebar_search_entry.set_placeholder_text(_("Buscar conversas") + "…")
         self._sidebar_search_entry.set_hexpand(True)
+        self._sidebar_search_entry.add_css_class("sidebar-search")
+        self._sidebar_search_entry.set_margin_start(12)
+        self._sidebar_search_entry.set_margin_end(12)
+        self._sidebar_search_entry.set_margin_top(2)
+        self._sidebar_search_entry.set_margin_bottom(8)
         self._sidebar_search_entry.connect(
             "search-changed", self._on_sidebar_search_changed
         )
         self._sidebar_search_entry.connect(
             "stop-search",
-            lambda *_: self._sidebar_search_button.set_active(False),
+            lambda entry: entry.set_text(""),
         )
-
-        search_bar = Gtk.SearchBar()
-        search_bar.set_child(self._sidebar_search_entry)
-        search_bar.connect_entry(self._sidebar_search_entry)
-        self._sidebar_search_button.bind_property(
-            "active",
-            search_bar,
-            "search-mode-enabled",
-            GObject.BindingFlags.SYNC_CREATE | GObject.BindingFlags.BIDIRECTIONAL,
-        )
-        view.add_top_bar(search_bar)
+        view.add_top_bar(self._sidebar_search_entry)
 
         self._sidebar_search_text = ""
 
@@ -548,6 +573,8 @@ class PorAiWindow(Adw.ApplicationWindow):
         self._conv_list.set_selection_mode(Gtk.SelectionMode.SINGLE)
         self._conv_list.connect("row-activated", self._on_conv_activated)
         self._conv_list.set_filter_func(self._filter_conv_row)
+        # Digitar com a lista em foco leva o texto direto para a busca.
+        self._sidebar_search_entry.set_key_capture_widget(self._conv_list)
 
         scroller = Gtk.ScrolledWindow()
         scroller.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
@@ -1245,15 +1272,19 @@ class PorAiWindow(Adw.ApplicationWindow):
         status.set_vexpand(True)
 
         # --- Aviso sobre modelos pagos/gratuitos --- #
+        # Fica num cartão discreto (contorno + fundo levemente tingido),
+        # em vez de texto amarelo solto na página.
         warning_box = Gtk.Box(
             orientation=Gtk.Orientation.HORIZONTAL,
-            spacing=8,
+            spacing=10,
             halign=Gtk.Align.CENTER,
         )
-        warning_box.add_css_class("warning")
+        warning_box.add_css_class("notice-card")
 
-        warning_icon = Gtk.Image.new_from_icon_name("dialog-warning-symbolic")
+        warning_icon = Gtk.Image.new_from_icon_name("dialog-information-symbolic")
         warning_icon.set_pixel_size(16)
+        warning_icon.set_valign(Gtk.Align.START)
+        warning_icon.set_margin_top(2)
 
         warning_label = Gtk.Label(
             label=(
@@ -1263,8 +1294,9 @@ class PorAiWindow(Adw.ApplicationWindow):
             )
         )
         warning_label.set_wrap(True)
-        warning_label.set_justify(Gtk.Justification.CENTER)
-        warning_label.set_max_width_chars(50)
+        warning_label.set_xalign(0.0)
+        warning_label.set_max_width_chars(58)
+        warning_label.add_css_class("caption")
 
         warning_box.append(warning_icon)
         warning_box.append(warning_label)
