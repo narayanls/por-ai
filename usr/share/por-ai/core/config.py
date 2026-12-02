@@ -2,10 +2,16 @@
 Gerenciamento de configuração do POR.ai.
 
 A configuração fica em ``~/.config/por-ai/config.json`` (caminho XDG) e guarda
-as chaves da API (OpenRouter e Maritaca), o modelo padrão, o prompt de sistema e algumas
-preferências. O arquivo é gravado com permissão 0600 (somente o dono lê/escreve).
+o modelo padrão, o prompt de sistema e as demais preferências.
 
+As chaves da API (OpenRouter e Maritaca) NÃO ficam no config.json: vão para
+``~/.config/por-ai/secrets.json`` (ver ``core/secret_store.py``), criado já com
+permissão 0600. Assim o config.json pode ser copiado, compartilhado num relato
+de bug ou versionado em dotfiles sem expor credenciais. Quem vem de uma versão
+anterior tem as chaves movidas automaticamente na primeira execução, e o
+config.json é regravado sem elas.
 
+Os dois arquivos são gravados com permissão 0600 (somente o dono lê/escreve).
 """
 
 from __future__ import annotations
@@ -13,11 +19,11 @@ from __future__ import annotations
 import json
 import logging
 import os
-import stat
 from typing import Any, Dict, List, Optional
 
 from gi.repository import GLib
 
+from core import secret_store
 from core.maritaca import MARITACA_FALLBACK_MODELS, is_maritaca_model, to_app_id
 from core.i18n import N_, _
 
@@ -25,6 +31,12 @@ logger = logging.getLogger(__name__)
 
 APP_DIRNAME = "por-ai"
 CONFIG_FILENAME = "config.json"
+
+# Chaves guardadas no secrets.json em vez do config.json.
+# "api_key"          -> chave do OpenRouter.
+# "maritaca_api_key" -> chave da Maritaca AI (modelos Sabiá). Opcional: o app
+#                       funciona com qualquer uma das duas chaves, ou com as duas.
+SECRET_KEYS = ("api_key", "maritaca_api_key")
 
 # Prompt de sistema padrão. Pode ser alterado em Preferências.
 # O texto original (português) fica guardado à parte: quem trocou o idioma do
@@ -62,11 +74,8 @@ DEFAULT_MODELS: List[str] = [
 # lista ``models`` inteira pelo catálogo do OpenRouter.
 DEFAULT_MARITACA_MODELS: List[str] = [to_app_id(m) for m in MARITACA_FALLBACK_MODELS]
 
+# As chaves da API não aparecem aqui: ficam no secrets.json (ver SECRET_KEYS).
 DEFAULTS: Dict[str, Any] = {
-    "api_key": "",
-    # Chave da API da Maritaca AI (modelos Sabiá). Opcional: o app funciona
-    # com qualquer uma das duas chaves, ou com as duas.
-    "maritaca_api_key": "",
     "maritaca_models": DEFAULT_MARITACA_MODELS,
     "default_model": "openrouter/auto",
     "models": DEFAULT_MODELS,
@@ -110,7 +119,6 @@ PRIVACY_FILTER_CHOICES = ("", "no_training", "zdr")
 # Intervalo mínimo entre atualizações automáticas do catálogo (segundos).
 AUTO_UPDATE_MODELS_INTERVAL = 24 * 60 * 60
 
-    
 
 class Config:
     """Lê e grava a configuração do app em disco."""
@@ -129,40 +137,103 @@ class Config:
         try:
             with open(self._path, "r", encoding="utf-8") as handle:
                 stored = json.load(handle)
-            if isinstance(stored, dict):
-                # Mescla com os defaults para tolerar versões antigas do arquivo.
-                merged = dict(DEFAULTS)
-                merged.update(stored)
-                self._data = merged
-                # Prompt igual a um padrão (atual ou antigo) vira None, para
-                # acompanhar as próximas mudanças do padrão.
-                if self._is_default_prompt(self._data.get("system_prompt")):
-                    self._data["system_prompt"] = None
         except FileNotFoundError:
             logger.info("Config inexistente; usando padrões.")
+            return
         except (ValueError, OSError) as exc:
             logger.warning("Falha ao ler config (%s); usando padrões.", exc)
+            return
+
+        if not isinstance(stored, dict):
+            return
+
+        # Versões anteriores gravavam as chaves da API no config.json: move
+        # para o secrets.json. Se a gravação falhar, a chave continua no
+        # dicionário (e ainda funciona, ver _get_secret) e uma nova tentativa
+        # acontece no próximo save().
+        migrated = secret_store.migrate_from_config(self._dir, stored, SECRET_KEYS)
+
+        # Mescla com os defaults para tolerar versões antigas do arquivo.
+        merged = dict(DEFAULTS)
+        merged.update(stored)
+        self._data = merged
+        # Prompt igual a um padrão (atual ou antigo) vira None, para
+        # acompanhar as próximas mudanças do padrão.
+        if self._is_default_prompt(self._data.get("system_prompt")):
+            self._data["system_prompt"] = None
+
+        if migrated:
+            logger.info(
+                "Chaves movidas do config.json para o %s: %s",
+                secret_store.SECRETS_FILENAME, ", ".join(migrated),
+            )
+            # Regrava já, para o texto puro sumir do config.json agora.
+            self.save()
 
     def save(self) -> None:
+        # Nunca grava segredo no config.json. Uma chave só continua em
+        # self._data se não deu para gravá-la no secrets.json; tenta de novo.
+        secret_store.migrate_from_config(self._dir, self._data, SECRET_KEYS)
+        tmp_path = f"{self._path}.tmp"
         try:
-            os.makedirs(self._dir, exist_ok=True)
-            tmp_path = f"{self._path}.tmp"
-            with open(tmp_path, "w", encoding="utf-8") as handle:
+            os.makedirs(self._dir, mode=0o700, exist_ok=True)
+            try:
+                os.unlink(tmp_path)
+            except FileNotFoundError:
+                pass
+            # Criado já com 0600 (somente o dono lê e escreve), sem depender
+            # do umask nem de um chmod posterior.
+            fd = os.open(tmp_path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+            with os.fdopen(fd, "w", encoding="utf-8") as handle:
                 json.dump(self._data, handle, ensure_ascii=False, indent=2)
             os.replace(tmp_path, self._path)
-            # Permissão 0600: somente o dono lê e escreve.
-            os.chmod(self._path, stat.S_IRUSR | stat.S_IWUSR)
+            # Garante 0600 também num config.json antigo com permissão aberta.
+            os.chmod(self._path, 0o600)
         except OSError as exc:
             logger.error("Falha ao gravar config: %s", exc)
+            try:
+                os.unlink(tmp_path)
+            except OSError:
+                pass
+
+    # ------------------------------------------------------------------ #
+    # Segredos (secrets.json)                                              #
+    # ------------------------------------------------------------------ #
+
+    @property
+    def secrets_path(self) -> str:
+        """Caminho do secrets.json (útil para mostrar nas Preferências)."""
+        return secret_store.secrets_path(self._dir)
+
+    def _get_secret(self, key: str) -> str:
+        value = secret_store.get_secret(self._dir, key)
+        if value:
+            return value
+        # Só há valor aqui se a migração/gravação no secrets.json falhou.
+        return str(self._data.get(key) or "").strip()
+
+    def _set_secret(self, key: str, value: Any) -> None:
+        value = str(value or "").strip()
+        if secret_store.set_secret(self._dir, key, value):
+            self._data.pop(key, None)
+        else:
+            # Não perde a chave digitada: fica em memória e o save() tenta
+            # gravá-la de novo no secrets.json.
+            self._data[key] = value
 
     # ------------------------------------------------------------------ #
     # Acesso genérico                                                      #
     # ------------------------------------------------------------------ #
 
     def get(self, key: str, default: Any = None) -> Any:
+        if key in SECRET_KEYS:
+            return self._get_secret(key) or (default if default is not None else "")
         return self._data.get(key, DEFAULTS.get(key, default))
 
     def set(self, key: str, value: Any) -> None:
+        if key in SECRET_KEYS:
+            self._set_secret(key, value)
+            return
         self._data[key] = value
 
     # ------------------------------------------------------------------ #
@@ -171,19 +242,22 @@ class Config:
 
     @property
     def api_key(self) -> str:
-        return str(self.get("api_key", "")).strip()
+        """Chave do OpenRouter (lida do secrets.json)."""
+        return self._get_secret("api_key")
 
     @api_key.setter
     def api_key(self, value: str) -> None:
-        self.set("api_key", (value or "").strip())
+        # Grava direto no secrets.json; não depende de save().
+        self._set_secret("api_key", value)
 
     @property
     def maritaca_api_key(self) -> str:
-        return str(self.get("maritaca_api_key", "") or "").strip()
+        """Chave da Maritaca AI (lida do secrets.json)."""
+        return self._get_secret("maritaca_api_key")
 
     @maritaca_api_key.setter
     def maritaca_api_key(self, value: str) -> None:
-        self.set("maritaca_api_key", (value or "").strip())
+        self._set_secret("maritaca_api_key", value)
 
     @property
     def has_openrouter_key(self) -> bool:
