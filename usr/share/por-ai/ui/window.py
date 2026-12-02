@@ -352,6 +352,25 @@ button.suggestion-card:hover {
 .suggestion-title {
     font-weight: 600;
 }
+/* Os cartoes ficam num GtkFlowBox (1 ou 2 colunas, conforme a largura):
+   tira o recuo e o realce que o tema poe nos itens do FlowBox. */
+flowbox.suggestion-cards > flowboxchild {
+    padding: 0;
+    background: none;
+    outline: none;
+}
+/* Modo compacto (janela estreita ou baixa, ver _build_ui): cartoes e chips
+   um pouco mais justos. */
+window.compact-layout button.suggestion-card {
+    padding: 10px 14px;
+}
+window.compact-layout button.opt-chip,
+window.compact-layout menubutton.opt-chip > button {
+    padding: 4px 10px;
+}
+window.compact-layout .input-area {
+    padding: 6px 8px 8px 8px;
+}
 .suggestion-emoji {
     font-size: 1.35em;
 }
@@ -431,6 +450,22 @@ button.sidebar-footer-button:hover {
 class PorAiWindow(Adw.ApplicationWindow):
     MAX_ATTACHMENTS = 8
 
+    # Tamanho preferido ao abrir (telas grandes) e o mínimo aceito pela
+    # janela. Com breakpoints, o libadwaita NÃO aumenta a janela até caber o
+    # conteúdo: o que passar da largura é cortado. Por isso a interface tem
+    # modos mais enxutos (ver _build_ui) em vez de um tamanho mínimo grande.
+    DEFAULT_SIZE = (720, 720)
+    MIN_SIZE = (360, 420)
+
+    # Modos de layout, ligados pelos breakpoints de _build_ui:
+    #   compact-layout → janela estreita (ex.: meia tela em 1366x768 ou
+    #                    1280x800) ou baixa: ícone menor na tela inicial,
+    #                    cartões em uma coluna e chips mais justos;
+    #   narrow-layout  → janela muito estreita: os chips mostram só o emoji
+    #                    (o texto completo continua na dica de cada um).
+    compact_layout = GObject.Property(type=bool, default=False)
+    narrow_layout = GObject.Property(type=bool, default=False)
+
     def __init__(self, application: Adw.Application, config: Config) -> None:
         super().__init__(application=application)
         self.config = config
@@ -494,7 +529,8 @@ class PorAiWindow(Adw.ApplicationWindow):
 
 
         self.set_title("POR.ai")
-        self.set_default_size(720, 720)
+        self.set_size_request(*self.MIN_SIZE)
+        self.set_default_size(*self._initial_window_size())
 
         self._install_css()
         self._apply_color_scheme(
@@ -527,6 +563,39 @@ class PorAiWindow(Adw.ApplicationWindow):
     # ------------------------------------------------------------------ #
     # Estilo e ações                                                       #
     # ------------------------------------------------------------------ #
+
+    @classmethod
+    def _initial_window_size(cls) -> tuple:
+        """Tamanho inicial que cabe no monitor.
+
+        Em 1080p continua 720x720. Em telas baixas (768 ou 800 px de altura)
+        desconta a barra do painel e as bordas, para a janela flutuante não
+        abrir maior que a área útil. Compositores de tiling (Niri, Hyprland,
+        Sway) costumam impor o próprio tamanho; aí o que vale são os modos de
+        layout de _build_ui."""
+        width, height = cls.DEFAULT_SIZE
+        min_w, min_h = cls.MIN_SIZE
+        display = Gdk.Display.get_default()
+        if display is None:
+            return width, height
+        try:
+            monitors = display.get_monitors()
+            # Antes de a janela existir não dá para saber em qual monitor ela
+            # vai abrir; usa o menor deles, que é o caso mais apertado.
+            geometries = [
+                monitors.get_item(i).get_geometry()
+                for i in range(monitors.get_n_items())
+            ]
+        except Exception:  # noqa: BLE001 — tamanho padrão é um bom fallback
+            return width, height
+        if not geometries:
+            return width, height
+        screen_w = min(g.width for g in geometries)
+        screen_h = min(g.height for g in geometries)
+        # Folga para painel/barra superior, decorações e "gaps" do compositor.
+        width = max(min_w, min(width, screen_w - 80))
+        height = max(min_h, min(height, screen_h - 110))
+        return width, height
 
     def _install_css(self) -> None:
         provider = Gtk.CssProvider()
@@ -605,12 +674,54 @@ class PorAiWindow(Adw.ApplicationWindow):
         # primeiro clique numa mensagem acertava essa sobreposição (ativando
         # uma linha da lista de conversas) em vez do conteúdo, e só o
         # segundo clique chegava de fato na bolha de mensagem.
-        breakpoint = Adw.Breakpoint.new(
+        #
+        # Quando mais de um breakpoint casa, o libadwaita aplica só o ÚLTIMO
+        # adicionado — por isso cada um repete os setters dos anteriores, e
+        # a ordem vai do menos para o mais restritivo.
+        #
+        # 0) Baixa: até 760 px de altura (tela de 768/800 px descontada a
+        #    barra do painel). Só deixa a tela inicial mais baixa; a barra
+        #    lateral mantém a largura normal.
+        short = Adw.Breakpoint.new(
+            Adw.BreakpointCondition.parse("max-height: 760px")
+        )
+        short.add_setter(self, "compact-layout", True)
+        self.add_breakpoint(short)
+
+        # 1) Compacto: janela até 860 px de largura (meia tela em 1366x768,
+        #    1280x800 e 1440x900). A barra lateral fica, mas mais estreita, e
+        #    o conteúdo passa a caber em ~400 px.
+        compact = Adw.Breakpoint.new(
+            Adw.BreakpointCondition.parse("max-width: 860px")
+        )
+        compact.add_setter(self, "compact-layout", True)
+        compact.add_setter(self._split_view, "min-sidebar-width", 200)
+        compact.add_setter(self._split_view, "max-sidebar-width", 240)
+        self.add_breakpoint(compact)
+
+        # 2) Estreito: a barra lateral vira sobreposição. 1366 / 2 (~660 px)
+        #    ainda cabe com a barra; 1280 / 2 (~620 px) recolhe.
+        collapse = Adw.Breakpoint.new(
             Adw.BreakpointCondition.parse("max-width: 640px")
         )
-        breakpoint.add_setter(self._split_view, "collapsed", True)
-        breakpoint.add_setter(self._split_view, "show-sidebar", False)
-        self.add_breakpoint(breakpoint)
+        collapse.add_setter(self, "compact-layout", True)
+        collapse.add_setter(self._split_view, "collapsed", True)
+        collapse.add_setter(self._split_view, "show-sidebar", False)
+        self.add_breakpoint(collapse)
+
+        # 3) Muito estreito (ex.: coluna de 1/3 da tela): chips só com emoji,
+        #    para a linha Web/💭/Economia não alargar a janela.
+        narrow = Adw.Breakpoint.new(
+            Adw.BreakpointCondition.parse("max-width: 500px")
+        )
+        narrow.add_setter(self, "compact-layout", True)
+        narrow.add_setter(self, "narrow-layout", True)
+        narrow.add_setter(self._split_view, "collapsed", True)
+        narrow.add_setter(self._split_view, "show-sidebar", False)
+        self.add_breakpoint(narrow)
+
+        self.connect("notify::compact-layout", self._on_layout_mode_changed)
+        self.connect("notify::narrow-layout", self._on_layout_mode_changed)
 
         # Toasts cobrem tudo.
         self._toast_overlay = Adw.ToastOverlay()
@@ -618,6 +729,34 @@ class PorAiWindow(Adw.ApplicationWindow):
         self.set_content(self._toast_overlay)
 
         self._reload_sidebar()
+
+    def _on_layout_mode_changed(self, *_args) -> None:
+        """Aplica os modos compacto/estreito ligados pelos breakpoints."""
+        compact = self.compact_layout
+        narrow = self.narrow_layout
+        for css_class, active in (
+            ("compact-layout", compact),
+            ("narrow-layout", narrow),
+        ):
+            if active:
+                self.add_css_class(css_class)
+            else:
+                self.remove_css_class(css_class)
+        # Chips com largura igual ficam bonitos, mas somam 3x o mais largo
+        # ("💭 Automático"): no modo compacto cada um usa só o que precisa.
+        chips_row = getattr(self, "_chips_row", None)
+        if chips_row is not None:
+            chips_row.set_homogeneous(not compact)
+        self._apply_placeholder_layout()
+        self._update_web_search_button()
+        self._update_reasoning_button()
+        self._update_token_saving_button()
+
+    def _chip_text(self, emoji: str, text: str) -> str:
+        """Rótulo de um chip da área de entrada (só o emoji se muito estreito)."""
+        if self.narrow_layout:
+            return emoji
+        return f"{emoji} {text}"
 
     def _build_header(self) -> Adw.HeaderBar:
         header = Adw.HeaderBar()
@@ -1006,14 +1145,16 @@ class PorAiWindow(Adw.ApplicationWindow):
         # lado do campo.
         chips_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
         chips_row.set_halign(Gtk.Align.START)
-        chips_row.set_homogeneous(True)
+        # Homogêneo só em janelas largas (ver _on_layout_mode_changed).
+        chips_row.set_homogeneous(not self.compact_layout)
+        self._chips_row = chips_row
 
         # Pesquisa na web — vale só para a PRÓXIMA mensagem. Fica aqui, e
         # não em Preferências, de propósito: a busca tem custo extra, e uma
         # opção "esquecida ligada" gastaria créditos em toda conversa. O
         # botão volta a desligar sozinho depois de cada envio.
         self._web_search_button = Gtk.ToggleButton()
-        self._web_search_button.set_label("🌐 " + _("Web"))
+        self._web_search_button.set_label(self._chip_text("🌐", _("Web")))
         self._web_search_button.add_css_class("opt-chip")
         self._web_search_button.set_valign(Gtk.Align.END)
         self._web_search_button.connect("toggled", self._on_web_search_toggled)
@@ -1044,7 +1185,7 @@ class PorAiWindow(Adw.ApplicationWindow):
         # Economia de tokens — vale para a conversa inteira (ver
         # _set_token_saving), por isso não desliga sozinha como a pesquisa.
         self._token_saving_button = Gtk.ToggleButton()
-        self._token_saving_button.set_label("🪙 " + _("Economia"))
+        self._token_saving_button.set_label(self._chip_text("🪙", _("Economia")))
         self._token_saving_button.add_css_class("opt-chip")
         self._token_saving_button.set_valign(Gtk.Align.END)
         self._token_saving_button.connect("toggled", self._on_token_saving_toggled)
@@ -1078,6 +1219,7 @@ class PorAiWindow(Adw.ApplicationWindow):
         if not hasattr(self, "_token_saving_button"):
             return  # ainda montando a interface
         button = self._token_saving_button
+        button.set_label(self._chip_text("🪙", _("Economia")))
         self._syncing_token_saving = True
         try:
             if button.get_active() != self._token_saving:
@@ -1110,6 +1252,7 @@ class PorAiWindow(Adw.ApplicationWindow):
         if not hasattr(self, "_web_search_button"):
             return  # ainda montando a interface
         button = self._web_search_button
+        button.set_label(self._chip_text("🌐", _("Web")))
         if is_maritaca_model(self._current_model()):
             if button.get_active():
                 button.set_active(False)  # dispara "toggled" e volta aqui
@@ -1235,7 +1378,7 @@ class PorAiWindow(Adw.ApplicationWindow):
         label, description = _REASONING_LABELS.get(
             effort, _REASONING_LABELS["auto"]
         )
-        self._reasoning_button.set_label(f"💭 {label}")
+        self._reasoning_button.set_label(self._chip_text("💭", label))
         # Destaca o chip quando o nível foi escolhido de fato (≠ Automático).
         if effort == "auto":
             self._reasoning_button.remove_css_class("opt-on")
@@ -1564,26 +1707,51 @@ class PorAiWindow(Adw.ApplicationWindow):
 
         # Prompts semi-prontos (acima do aviso).
         extras = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=22)
-        # Grade de 2 colunas, centralizada (com um cartão só, fica no meio).
-        cards = Gtk.Grid()
-        cards.set_halign(Gtk.Align.CENTER)
+        # Até 2 colunas, centralizadas. Era um Gtk.Grid fixo de 2 colunas,
+        # que exigia ~650 px e cortava a tela inicial em janelas estreitas
+        # (ex.: meia tela em 1366x768). O FlowBox passa para 1 coluna
+        # sozinho quando as 2 não cabem.
+        cards = Gtk.FlowBox()
+        cards.add_css_class("suggestion-cards")
+        cards.set_selection_mode(Gtk.SelectionMode.NONE)
+        cards.set_homogeneous(True)
+        cards.set_min_children_per_line(1)
+        cards.set_max_children_per_line(2)
         cards.set_column_spacing(8)
         cards.set_row_spacing(8)
-        cards.set_column_homogeneous(True)
-        for index, (emoji, label, hint, prompt, needs_file) in enumerate(
-            _PROMPT_SUGGESTIONS
-        ):
-            cards.attach(
-                self._make_suggestion_card(emoji, label, hint, prompt, needs_file),
-                index % 2, index // 2, 1, 1,
-            )
+        cards.set_halign(Gtk.Align.CENTER)
+        cards.set_valign(Gtk.Align.START)
+        for emoji, label, hint, prompt, needs_file in _PROMPT_SUGGESTIONS:
+            card = self._make_suggestion_card(emoji, label, hint, prompt, needs_file)
+            child = Gtk.FlowBoxChild()
+            # O foco (Tab) vai direto ao botão, não ao item do FlowBox.
+            child.set_focusable(False)
+            child.set_child(card)
+            cards.append(child)
         extras.append(cards)
         extras.append(warning_box)
 
         status.set_child(extras)
 
         self._placeholder = status
+        self._placeholder_extras = extras
+        self._apply_placeholder_layout()
         self._messages_box.append(status)
+
+    def _apply_placeholder_layout(self) -> None:
+        """Deixa a tela inicial mais baixa no modo compacto: ícone e margens
+        menores (classe "compact" do Adw.StatusPage) e menos espaço entre os
+        cartões e o aviso — assim cabe em telas de 768/800 px de altura."""
+        status = getattr(self, "_placeholder", None)
+        if status is None:
+            return
+        if self.compact_layout:
+            status.add_css_class("compact")
+        else:
+            status.remove_css_class("compact")
+        extras = getattr(self, "_placeholder_extras", None)
+        if extras is not None:
+            extras.set_spacing(14 if self.compact_layout else 22)
 
     def _make_suggestion_card(
         self, emoji: str, label: str, hint: str, prompt: str, needs_file: bool
@@ -1599,11 +1767,19 @@ class PorAiWindow(Adw.ApplicationWindow):
         box.append(icon)
 
         texts = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
+        texts.set_hexpand(True)
         title = Gtk.Label(label=label, xalign=0.0)
         title.add_css_class("suggestion-title")
+        title.set_wrap(True)
+        title.set_wrap_mode(Pango.WrapMode.WORD_CHAR)
         subtitle = Gtk.Label(label=hint, xalign=0.0)
         subtitle.add_css_class("caption")
         subtitle.add_css_class("dim-label")
+        # Quebra a descrição em vez de alargar o cartão: em janelas bem
+        # estreitas o cartão encolhe e o texto vai para a linha de baixo.
+        subtitle.set_wrap(True)
+        subtitle.set_wrap_mode(Pango.WrapMode.WORD_CHAR)
+        subtitle.set_max_width_chars(40)
         texts.append(title)
         texts.append(subtitle)
         box.append(texts)
