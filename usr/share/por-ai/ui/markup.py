@@ -26,19 +26,53 @@ Gtk.Label rejeita silenciosamente.
 
 Listas são convertidas antes do itálico, senão "* item" é lido como
 abertura de itálico e a linha inteira é destruída.
+
+BLOCOS DE CÓDIGO GRANDES
+------------------------
+O custo de um ``Gtk.Label`` com quebra de linha cresce muito mais rápido que
+o tamanho do texto: para achar a altura certa, o GTK mede o layout do Pango
+várias vezes, e uma resposta com um jogo HTML inteiro (centenas de KB)
+travava a interface por segundos ao abrir a conversa. Por isso blocos acima
+de ``CODE_COLLAPSE_LINES`` linhas ou ``CODE_COLLAPSE_CHARS`` caracteres
+aparecem recolhidos: as primeiras linhas e um link
+``por-ai-code:<índice>`` que abre o código completo numa janela própria
+(ui/code_viewer.py), onde um GtkSourceView aguenta qualquer tamanho. O
+texto completo continua em ``MessageRow._text`` (copiar, histórico, API).
+``extract_code_blocks`` devolve os blocos com os MESMOS índices dos links.
+
+Um bloco ainda sem cerca de fechamento no fim do texto (resposta chegando
+por streaming) também é tratado como código — senão o código inteiro iria
+para o label como texto comum enquanto é gerado.
 """
 
 from __future__ import annotations
 
 import re
+from typing import List, Tuple
+
+from core.i18n import _, ngettext
 
 # ── Pré-compilação das expressões regulares ──────────────────────────────────
 
 # Blocos de código (``` ... ```)  — processado antes dos inlines.
+# group(1) = linha de info (linguagem), group(2) = código.
 _RE_CODE_BLOCK = re.compile(
-    r"```(?:[^\n]*)?\n(.*?)```",
+    r"```([^\n]*)\n(.*?)```",
     re.DOTALL,
 )
+# Bloco aberto e ainda não fechado no fim do texto (streaming). Exige a
+# cerca no começo da linha, para "use ``` para..." no meio de uma frase não
+# virar código.
+_RE_CODE_TAIL = re.compile(r"(?:^|(?<=\n))```([^\n`]*)\n(.*)\Z", re.DOTALL)
+
+# Acima disto o bloco aparece recolhido na bolha (ver docstring).
+CODE_COLLAPSE_LINES = 60
+CODE_COLLAPSE_CHARS = 6000
+# Quanto do bloco recolhido continua visível.
+CODE_PREVIEW_LINES = 25
+CODE_PREVIEW_CHARS = 2500
+# Esquema dos links que abrem o código completo (tratado em MessageRow).
+CODE_LINK_SCHEME = "por-ai-code:"
 
 # Código inline: `código`
 _RE_CODE_INLINE = re.compile(r"`([^`\n]+)`")
@@ -89,11 +123,54 @@ _PH_ICODE = "\x00ICODE\x00"
 _PH_LINK = "\x00LINK\x00"
 
 
-def md_to_pango(text: str) -> str:
+def extract_code_blocks(text: str) -> List[Tuple[str, str]]:
+    """Blocos de código de ``text`` como ``[(linguagem, código), ...]``, na
+    mesma ordem (e com os mesmos índices) dos links ``por-ai-code:`` gerados
+    por ``md_to_pango``."""
+    if not text or "```" not in text:
+        return []
+    blocks: List[Tuple[str, str]] = []
+    last_end = 0
+    for match in _RE_CODE_BLOCK.finditer(text):
+        blocks.append((_language(match.group(1)), match.group(2).rstrip()))
+        last_end = match.end()
+    tail = _RE_CODE_TAIL.search(text, last_end)
+    if tail:
+        blocks.append((_language(tail.group(1)), tail.group(2).rstrip()))
+    return blocks
+
+
+def _language(info: str) -> str:
+    """Primeira palavra da linha de info (```python arquivo=x.py → python)."""
+    parts = (info or "").strip().split()
+    return parts[0].lower() if parts else ""
+
+
+def _should_collapse(code: str) -> bool:
+    return len(code) > CODE_COLLAPSE_CHARS or code.count("\n") >= CODE_COLLAPSE_LINES
+
+
+def _collapsed_block(code: str, index: int) -> str:
+    lines = code.split("\n")
+    head = "\n".join(lines[:CODE_PREVIEW_LINES])
+    if len(head) > CODE_PREVIEW_CHARS:
+        # Código minificado: poucas linhas enormes.
+        head = head[:CODE_PREVIEW_CHARS]
+    label = "📄 " + _("Ver código completo") + " — " + ngettext(
+        "{n} linha", "{n} linhas", len(lines)).format(n=f"{len(lines):,}".replace(",", "."))
+    return (
+        f"<tt><small>{_escape(head)}\n…</small></tt>\n"
+        f'<a href="{CODE_LINK_SCHEME}{index}">{_escape(label)}</a>'
+    )
+
+
+def md_to_pango(text: str, collapse_code: bool = True) -> str:
     """
     Converte texto com Markdown básico para Pango markup.
 
-    O resultado é adequado para ``Gtk.Label.set_markup()``.
+    O resultado é adequado para ``Gtk.Label.set_markup()``. Com
+    ``collapse_code``, blocos de código grandes aparecem recolhidos, com um
+    link ``por-ai-code:<índice>`` para o código completo.
     """
     if not text:
         return ""
@@ -102,11 +179,19 @@ def md_to_pango(text: str) -> str:
     code_blocks: list[str] = []
 
     def _save_code_block(match: re.Match) -> str:
-        escaped = _escape(match.group(1).rstrip())
-        code_blocks.append(f"<tt><small>{escaped}</small></tt>")
-        return f"{_PH_CODE}{len(code_blocks) - 1}\x00"
+        code = match.group(2).rstrip()
+        index = len(code_blocks)
+        if collapse_code and _should_collapse(code):
+            code_blocks.append(_collapsed_block(code, index))
+        else:
+            code_blocks.append(f"<tt><small>{_escape(code)}</small></tt>")
+        return f"{_PH_CODE}{index}\x00"
 
-    text = _RE_CODE_BLOCK.sub(_save_code_block, text)
+    if "```" in text:
+        text = _RE_CODE_BLOCK.sub(_save_code_block, text)
+        # Bloco ainda aberto no fim (streaming). Os já fechados viraram
+        # placeholder, então só sobra a última cerca, se houver.
+        text = _RE_CODE_TAIL.sub(_save_code_block, text)
 
     # 2) Código inline → placeholder. Evita que `*`, `_` dentro de nomes de
     # variáveis (wrap_text, __init__, 2**32) virem negrito/itálico.

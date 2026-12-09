@@ -2,8 +2,12 @@
 Coordenador de chat do POR.ai.
 
 Formatos de texto suportados (enviados como bloco na mensagem):
-  txt, md, rst, org, tex, csv, log, json, py, toml, kdl, svg,
-  pdf, odt, ods, odp, xlsx
+  txt, md, rst, org, tex, csv, log, json, py, rs, toml, kdl, svg,
+  html, htm, xhtml, pdf, odt, ods, odp, xlsx
+
+HTML vai como código-fonte (para o modelo poder revisar e editar a
+página); páginas salvas do navegador, grandes demais, são reduzidas e, no
+limite, viram só o texto visível. Ver core/html_reader.py.
 
 SVG vai de duas formas: rasterizado para PNG (os provedores do OpenRouter
 só aceitam imagens rasterizadas em image_url, então é assim que o modelo
@@ -108,6 +112,7 @@ from core.sheet_gen import (
 from core import slide_gen
 # file_gen só usa a biblioteca padrão: arquivos completos estão sempre ativos.
 from core import file_gen
+from core import html_reader
 from core import naming
 from core.i18n import _
 
@@ -118,6 +123,7 @@ _TEXT_EXTENSIONS = {
     ".txt", ".md", ".markdown", ".rst", ".org",
     ".tex", ".csv", ".log",
     ".json", ".py",
+    ".rs",
     ".toml", ".kdl",
     ".lua", ".css",
     ".sh", ".bash", ".fish",
@@ -125,6 +131,8 @@ _TEXT_EXTENSIONS = {
 _IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp"}
 # Vetorial: vai como PNG rasterizado + código (ver read_svg_attachment).
 _SVG_EXTENSIONS = {".svg"}
+# Páginas web: código-fonte, reduzido quando grande (ver core/html_reader.py).
+_HTML_EXTENSIONS = set(html_reader.HTML_EXTENSIONS)
 
 logger = logging.getLogger(__name__)
 
@@ -1040,9 +1048,16 @@ class ChatAssistant:
         return os.path.splitext(path)[1].lower() in _SVG_EXTENSIONS
 
     @staticmethod
+    def is_html(path: str) -> bool:
+        return os.path.splitext(path)[1].lower() in _HTML_EXTENSIONS
+
+    @staticmethod
     def supported_attachment(path: str) -> bool:
         ext = os.path.splitext(path)[1].lower()
         if ext in _TEXT_EXTENSIONS:
+            return True
+        if ext in _HTML_EXTENSIONS:
+            # Só biblioteca padrão: sempre disponível.
             return True
         if ext in _IMAGE_EXTENSIONS:
             return True
@@ -1083,8 +1098,10 @@ class ChatAssistant:
 
     @staticmethod
     def read_text_attachment(path: str) -> str:
-        """Extrai texto de documentos (PDF, ODT, ODS, ODP, XLSX, texto puro)."""
+        """Extrai texto de documentos (PDF, ODT, ODS, ODP, XLSX, HTML, texto puro)."""
         ext = os.path.splitext(path)[1].lower()
+        if ext in _HTML_EXTENSIONS:
+            return html_reader.read_html(path)
         if ext == ".pdf":
             return ChatAssistant._read_pdf(path)
         if ext == ".odt":

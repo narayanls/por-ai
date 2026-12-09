@@ -53,6 +53,11 @@ class ConversationStore:
         self._dir = os.path.join(
             GLib.get_user_data_dir(), "por-ai", "conversations"
         )
+        # Metadados por arquivo: nome -> (mtime_ns, tamanho, meta). A barra
+        # lateral é recarregada a cada mensagem salva, e reler (json.load)
+        # TODAS as conversas a cada vez ficava lento quando algumas têm
+        # megabytes (anexos, código gerado). Só o que mudou é relido.
+        self._meta_cache: Dict[str, tuple] = {}
         try:
             os.makedirs(self._dir, exist_ok=True)
         except OSError as exc:
@@ -75,33 +80,56 @@ class ConversationStore:
     # Listagem / leitura / escrita / remoção                               #
     # ------------------------------------------------------------------ #
 
+    @staticmethod
+    def _meta_from(data: Dict[str, Any]) -> Dict[str, Any]:
+        return {
+            "id": data.get("id"),
+            "title": data.get("title") or _("Conversa"),
+            "created_at": float(data.get("created_at", 0) or 0),
+            "updated_at": float(data.get("updated_at", 0) or 0),
+            "model": data.get("model", ""),
+        }
+
     def list_meta(self) -> List[Dict[str, Any]]:
         """Lista metadados das conversas (sem as mensagens), mais recentes primeiro."""
         metas: List[Dict[str, Any]] = []
+        seen = set()
         try:
-            entries = os.listdir(self._dir)
+            entries = list(os.scandir(self._dir))
         except OSError:
             return metas
 
-        for name in entries:
+        for entry in entries:
+            name = entry.name
             if not name.endswith(".json"):
                 continue
             try:
-                with open(os.path.join(self._dir, name), "r", encoding="utf-8") as f:
+                stat = entry.stat()
+            except OSError:
+                continue
+            seen.add(name)
+            cached = self._meta_cache.get(name)
+            if cached and cached[0] == stat.st_mtime_ns and cached[1] == stat.st_size:
+                if cached[2] is not None:
+                    metas.append(dict(cached[2]))
+                continue
+            meta = None
+            try:
+                with open(entry.path, "r", encoding="utf-8") as f:
                     data = json.load(f)
+                if isinstance(data, dict) and "id" in data:
+                    meta = self._meta_from(data)
             except (ValueError, OSError):
-                continue
-            if not isinstance(data, dict) or "id" not in data:
-                continue
-            metas.append(
-                {
-                    "id": data.get("id"),
-                    "title": data.get("title") or _("Conversa"),
-                    "created_at": float(data.get("created_at", 0) or 0),
-                    "updated_at": float(data.get("updated_at", 0) or 0),
-                    "model": data.get("model", ""),
-                }
-            )
+                pass
+            # Arquivos inválidos também entram no cache (meta None), para
+            # não serem relidos a cada recarga.
+            self._meta_cache[name] = (stat.st_mtime_ns, stat.st_size, meta)
+            if meta is not None:
+                metas.append(dict(meta))
+
+        for name in list(self._meta_cache):
+            if name not in seen:
+                del self._meta_cache[name]
 
         metas.sort(key=lambda m: m["updated_at"], reverse=True)
         return metas
@@ -153,6 +181,11 @@ class ConversationStore:
             with open(tmp, "w", encoding="utf-8") as f:
                 json.dump(conversation, f, ensure_ascii=False, indent=2)
             os.replace(tmp, path)
+            # Já sabemos os metadados: evita reler o arquivo recém-gravado.
+            stat = os.stat(path)
+            self._meta_cache[os.path.basename(path)] = (
+                stat.st_mtime_ns, stat.st_size, self._meta_from(conversation)
+            )
         except OSError as exc:
             logger.error("Falha ao salvar conversa %s: %s", conv_id, exc)
 

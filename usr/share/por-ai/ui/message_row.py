@@ -20,7 +20,7 @@ gi.require_version("Adw", "1")
 gi.require_version("Pango", "1.0")
 from gi.repository import Adw, Gdk, Gio, GLib, Gtk, Pango
 
-from ui.markup import escape_plain, md_to_pango
+from ui.markup import CODE_LINK_SCHEME, escape_plain, extract_code_blocks, md_to_pango
 from typing import Dict, List, Optional
 from urllib.parse import urlparse
 from core.i18n import _, ngettext
@@ -40,19 +40,23 @@ class MessageRow(Gtk.Box):
         self.set_margin_top(4)
         self.set_margin_bottom(4)
 
-        row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
-        row.set_halign(
-            Gtk.Align.START if self._is_assistant else Gtk.Align.END
-        )
-        self.append(row)
-
+        # A bolha vai direto nesta caixa vertical, alinhada pelo halign.
+        # NÃO a coloque dentro de uma caixa HORIZONTAL (era assim antes): para
+        # alinhar, a caixa horizontal pergunta "qual a largura para esta
+        # altura?" ao label com quebra de linha, e o GTK responde com uma
+        # busca binária que refaz o layout do Pango do texto inteiro a cada
+        # passo. Com respostas longas, abrir a conversa ficava ~5x mais lento
+        # e a interface travava por segundos.
         bubble = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
         bubble.add_css_class("message-bubble")
         bubble.add_css_class(
             "message-assistant" if self._is_assistant else "message-user"
         )
         bubble.set_hexpand(False)
-        row.append(bubble)
+        bubble.set_halign(
+            Gtk.Align.START if self._is_assistant else Gtk.Align.END
+        )
+        self.append(bubble)
 
         if self._is_assistant:
             # Cabeçalho da bolha: "Assistente" à esquerda, botão de copiar
@@ -343,10 +347,13 @@ class MessageRow(Gtk.Box):
         except GLib.Error:
             return False
 
-    @staticmethod
-    def _on_link_activated(label: Gtk.Label, uri: str) -> bool:
-        """Abre o link: arquivos locais (planilhas, apresentações, arquivos
-        gerados, imagens) pelo programa padrão; o resto no navegador."""
+    def _on_link_activated(self, label: Gtk.Label, uri: str) -> bool:
+        """Abre o link: código recolhido na janela de código; arquivos
+        locais (planilhas, apresentações, arquivos gerados, imagens) pelo
+        programa padrão; o resto no navegador."""
+        if uri.startswith(CODE_LINK_SCHEME):
+            self._open_code_block(label, uri[len(CODE_LINK_SCHEME):])
+            return True
         if uri.startswith("file://"):
             MessageRow._open_local_file(label, uri)
             return True
@@ -355,6 +362,22 @@ class MessageRow(Gtk.Box):
         except GLib.Error as exc:
             logger.warning("Não foi possível abrir %s: %s", uri, exc.message)
         return True  # True = GTK não tenta abrir o link por conta própria
+
+    def _open_code_block(self, label: Gtk.Label, index_text: str) -> None:
+        """Mostra um bloco de código recolhido (ver ui/markup.py) inteiro."""
+        try:
+            index = int(index_text)
+            language, code = extract_code_blocks(self._text)[index]
+        except (ValueError, IndexError):
+            logger.warning("Bloco de código %s não encontrado na mensagem", index_text)
+            return
+        # Importado aqui: só quem abre um bloco paga o GtkSourceView.
+        from ui.code_viewer import CodeViewerWindow
+
+        root = label.get_root()
+        CodeViewerWindow(
+            root if isinstance(root, Gtk.Window) else None, code, language
+        ).present()
 
     @staticmethod
     def _open_local_file(label: Gtk.Label, uri: str) -> None:

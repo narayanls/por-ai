@@ -493,6 +493,11 @@ class PorAiWindow(Adw.ApplicationWindow):
         self._pending_attachments: List[str] = []
         # Bolha do assistente em construção durante o streaming.
         self._streaming_row: Optional[MessageRow] = None
+        # Mensagens antigas da conversa aberta que ainda não viraram bolha
+        # (ver "Renderização sob demanda"), da mais antiga à mais recente, e
+        # o botão "Mostrar mensagens anteriores" no topo da conversa.
+        self._older_messages: List[Dict[str, Any]] = []
+        self._older_button: Optional[Gtk.Widget] = None
         self._pending_usage: Optional[Dict[str, Any]] = None
         # Acumuladores da resposta em construção, usados só pra renderizar o
         # streaming ao vivo (a fonte de verdade final vem de on_done). São
@@ -1019,6 +1024,8 @@ class PorAiWindow(Adw.ApplicationWindow):
         click_gesture.connect("released", lambda *_: setattr(self, "_user_selecting", False))
         click_gesture.connect("stopped", lambda *_: setattr(self, "_user_selecting", False))
         self._scroller.add_controller(click_gesture)
+        # Chegou ao topo: mostra mais mensagens antigas (se houver).
+        self._scroller.connect("edge-reached", self._on_scroll_edge_reached)
 
         # Mensagem de boas-vindas.
         self._show_placeholder()
@@ -1054,8 +1061,8 @@ class PorAiWindow(Adw.ApplicationWindow):
         attach_button.set_icon_name("mail-attachment-symbolic")
         attach_button.set_tooltip_text(
             _("Anexar arquivos — até {max}").format(max=self.MAX_ATTACHMENTS)
-            + " (pdf, odt, ods, odp, xlsx, txt, md, csv, json, py, toml, kdl, lua, sh, bash, fish, css, svg, "
-            "png, jpg, webp)"
+            + " (pdf, odt, ods, odp, xlsx, txt, md, csv, json, py, rs, toml, kdl, lua, sh, bash, fish, css, "
+            "html, htm, svg, png, jpg, webp)"
         )
         attach_button.add_css_class("attach-circle")
         attach_button.set_valign(Gtk.Align.END)
@@ -2645,6 +2652,14 @@ class PorAiWindow(Adw.ApplicationWindow):
         self._clear_chat_search()
         if not query:
             return
+        # A busca precisa ver a conversa inteira. As bolhas recém-criadas
+        # ainda não têm posição na tela: busca de novo depois do próximo
+        # quadro (timeout em vez de idle: com animações na tela o idle pode
+        # demorar a rodar).
+        if self._older_messages:
+            self._render_older_messages(everything=True)
+            GLib.timeout_add(100, lambda: self._run_chat_search() and False)
+            return
 
         for row in self._iter_message_rows():
             # A bolha que ainda está recebendo texto muda a cada instante;
@@ -2822,6 +2837,7 @@ class PorAiWindow(Adw.ApplicationWindow):
             "*.txt", "*.md", "*.markdown", "*.rst", "*.org",
             "*.tex", "*.csv", "*.log", "*.json", "*.py",
             "*.toml", "*.kdl", "*.svg",
+            "*.html", "*.htm", "*.xhtml", "*.rs",
             "*.pdf", "*.odt", "*.ods", "*.odp", "*.xlsx",
             "*.png", "*.jpg", "*.jpeg", "*.webp",
             "*.lua", "*.css", "*.sh", "*.bash", "*.fish",
@@ -2892,16 +2908,24 @@ class PorAiWindow(Adw.ApplicationWindow):
             self._attachment_bar.insert(self._make_chip(path), -1)
         self._attachment_bar.set_visible(True)
 
+    def _has_icon(self, name: str) -> bool:
+        display = self.get_display() or Gdk.Display.get_default()
+        if display is None:
+            return False
+        return Gtk.IconTheme.get_for_display(display).has_icon(name)
+
     def _make_chip(self, path: str) -> Gtk.Widget:
         chip = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=4)
         chip.add_css_class("attachment-chip")
         chip.add_css_class("card")
 
-        icon_name = (
-            "image-x-generic-symbolic"
-            if self.assistant.is_image(path) or self.assistant.is_svg(path)
-            else "mail-attachment-symbolic"
-        )
+        if self.assistant.is_image(path) or self.assistant.is_svg(path):
+            icon_name = "image-x-generic-symbolic"
+        elif self.assistant.is_html(path) and self._has_icon("text-html-symbolic"):
+            # Nem todo tema de ícones tem esse; sem ele, o clipe padrão.
+            icon_name = "text-html-symbolic"
+        else:
+            icon_name = "mail-attachment-symbolic"
         icon = Gtk.Image.new_from_icon_name(icon_name)
         chip.append(icon)
 
@@ -2931,6 +2955,8 @@ class PorAiWindow(Adw.ApplicationWindow):
         self._cancel_stream_render()
         self._streaming_row = None
         self._messages = []
+        self._older_messages = []
+        self._older_button = None
         self._current_conv_id = None
         self._created_at = None
         self._reasoning_effort = self.config.reasoning_effort
@@ -3170,22 +3196,19 @@ class PorAiWindow(Adw.ApplicationWindow):
             self._messages_box.remove(child)
             child = nxt
         self._placeholder = None
+        self._older_button = None
+        self._older_messages = []
 
         if not self._messages:
             self._show_placeholder()
         else:
-            for message in self._messages:
-                row = MessageRow(message["role"], message["display"])
-                if message["role"] == "assistant":
-                    row.set_usage(
-                        message.get("tokens"),
-                        message.get("cost"),
-                        message.get("web_searches"),
-                        message.get("cached_tokens"),
-                    )
-                    if message.get("sources"):
-                        row.set_sources(message["sources"])
-                self._messages_box.append(row)
+            # Só as mensagens mais recentes viram bolha agora; as antigas
+            # esperam o usuário rolar até o topo (ver _render_older_messages).
+            split = self._initial_render_split(self._messages)
+            self._older_messages = list(self._messages[:split])
+            for message in self._messages[split:]:
+                self._messages_box.append(self._make_message_row(message))
+            self._sync_older_button()
 
         self._set_busy(False)
         self._update_export_action()
@@ -3195,6 +3218,132 @@ class PorAiWindow(Adw.ApplicationWindow):
         # Espera o layout das bolhas novas para conseguir rolar até o
         # resultado.
         GLib.idle_add(lambda: self._refresh_chat_search() and False)
+
+    # ------------------------------------------------------------------ #
+    # Renderização sob demanda                                             #
+    # ------------------------------------------------------------------ #
+    #
+    # O GTK calcula o layout de TODAS as bolhas da caixa de mensagens ao
+    # abrir uma conversa, mesmo as que estão fora da tela — e o custo de um
+    # label com quebra de linha cresce com o tamanho do texto. Numa conversa
+    # longa (ou com respostas enormes) isso travava a janela por segundos.
+    # Por isso só as mensagens mais recentes, até um orçamento de
+    # caracteres, viram bolha ao abrir; as antigas entram em lotes quando o
+    # usuário rola até o topo (ou clica no botão de lá). A busca na conversa
+    # mostra todas antes de procurar.
+
+    # Orçamento (em caracteres exibidos) da abertura e de cada lote.
+    _RENDER_BUDGET_CHARS = 24000
+    # Mínimo de mensagens por vez, mesmo que estourem o orçamento.
+    _RENDER_MIN_MESSAGES = 6
+    # Uma mensagem conta no máximo isto: blocos de código grandes aparecem
+    # recolhidos (ui/markup.py), então o texto bruto superestima o custo.
+    _RENDER_COST_CAP = 8000
+
+    @classmethod
+    def _render_cost(cls, message: Dict[str, Any]) -> int:
+        return min(len(str(message.get("display") or "")), cls._RENDER_COST_CAP) + 200
+
+    @classmethod
+    def _batch_start(cls, messages: List[Dict[str, Any]]) -> int:
+        """Índice a partir do qual ``messages[índice:]`` cabe num lote:
+        conta de trás para frente até estourar o orçamento."""
+        total = 0
+        index = len(messages)
+        while index > 0:
+            cost = cls._render_cost(messages[index - 1])
+            count = len(messages) - index
+            if count >= cls._RENDER_MIN_MESSAGES and total + cost > cls._RENDER_BUDGET_CHARS:
+                break
+            total += cost
+            index -= 1
+        # Não começa o lote com a resposta separada da pergunta dela.
+        if 0 < index < len(messages) and messages[index].get("role") == "assistant":
+            index -= 1
+        return index
+
+    _initial_render_split = _batch_start
+
+    def _make_message_row(self, message: Dict[str, Any]) -> MessageRow:
+        row = MessageRow(message["role"], message["display"])
+        if message["role"] == "assistant":
+            row.set_usage(
+                message.get("tokens"),
+                message.get("cost"),
+                message.get("web_searches"),
+                message.get("cached_tokens"),
+            )
+            if message.get("sources"):
+                row.set_sources(message["sources"])
+        return row
+
+    def _sync_older_button(self) -> None:
+        """Cria, atualiza ou remove o botão do topo da conversa."""
+        count = len(self._older_messages)
+        if not count:
+            if self._older_button is not None:
+                self._messages_box.remove(self._older_button)
+                self._older_button = None
+            return
+        if self._older_button is None:
+            button = Gtk.Button()
+            button.add_css_class("flat")
+            button.add_css_class("pill")
+            button.set_halign(Gtk.Align.CENTER)
+            button.set_margin_top(4)
+            button.set_margin_bottom(8)
+            button.connect("clicked", lambda *_a: self._render_older_messages())
+            self._messages_box.prepend(button)
+            self._older_button = button
+        self._older_button.set_label(
+            ngettext("Mostrar {n} mensagem anterior", "Mostrar {n} mensagens anteriores", count)
+            .format(n=count)
+        )
+
+    def _on_scroll_edge_reached(self, _scroller, position) -> None:
+        if position == Gtk.PositionType.TOP and self._older_messages:
+            self._render_older_messages()
+
+    def _keep_scroll_position_on_growth(self) -> None:
+        """Bolhas novas vão entrar ACIMA do que está na tela: quando o
+        layout delas sair, compensa a rolagem pela altura acrescentada."""
+        adjustment = self._scroller.get_vadjustment()
+        old_upper = adjustment.get_upper()
+        old_value = adjustment.get_value()
+        state = {"handler": 0}
+
+        def release() -> bool:
+            if state["handler"]:
+                adjustment.disconnect(state["handler"])
+                state["handler"] = 0
+            return False
+
+        def keep_position(adj, _pspec) -> None:
+            release()
+            adj.set_value(old_value + (adj.get_upper() - old_upper))
+
+        state["handler"] = adjustment.connect("notify::upper", keep_position)
+        # Se a altura não mudar, não deixa o ajuste pendurado para depois.
+        GLib.timeout_add(1500, release)
+
+    def _render_older_messages(self, everything: bool = False) -> None:
+        """Transforma em bolha o próximo lote de mensagens antigas (ou todas)
+        sem tirar do lugar o que está na tela."""
+        if not self._older_messages:
+            return
+        start = 0 if everything else self._batch_start(self._older_messages)
+        batch = self._older_messages[start:]
+        self._older_messages = self._older_messages[:start]
+
+        if not everything:
+            self._keep_scroll_position_on_growth()
+
+        anchor = self._older_button
+        for message in batch:
+            row = self._make_message_row(message)
+            self._messages_box.insert_child_after(row, anchor)
+            anchor = row
+        self._sync_older_button()
 
     def _on_delete_conv(self, conv_id: str) -> None:
         self.store.delete(conv_id)
