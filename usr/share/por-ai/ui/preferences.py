@@ -5,15 +5,11 @@ Usa ``Adw.PreferencesWindow`` (estável em todas as versões 1.x da libadwaita).
 As alterações são gravadas na configuração assim que o usuário fecha a janela
 — seja pelo botão "Confirmar" das páginas OpenRouter e Maritaca, por Enter
 num dos campos de chave ou pelo botão de fechar da própria janela.
-
-A página "Voz" configura a leitura em voz alta (TTS): o catálogo de modelos
-de voz é baixado do OpenRouter quando a página é montada (ver
-ui/speech.py), e o botão "Testar voz" usa os valores ainda não salvos.
 """
 
 from __future__ import annotations
 
-from typing import Any, Callable, List, Optional
+from typing import Callable, Optional
 
 import gi
 
@@ -22,8 +18,7 @@ gi.require_version("Adw", "1")
 from gi.repository import Adw, GLib, Gtk
 
 from core.config import DEFAULT_SYSTEM_PROMPT, Config
-from core.i18n import _, ngettext, resolve_language
-from core import tts
+from core.i18n import _
 
 # Opções dos seletores: (valor gravado na config, rótulo curto, explicação).
 # O rótulo é curto de propósito: o Adw.ComboRow corta com reticências o que
@@ -60,14 +55,10 @@ class PreferencesWindow(Adw.PreferencesWindow):
         parent: Gtk.Window,
         config: Config,
         on_saved: Optional[Callable[[], None]] = None,
-        speech: Any = None,
-        initial_page: Optional[str] = None,
     ) -> None:
         super().__init__()
         self.config = config
         self._on_saved = on_saved
-        # SpeechController da janela (None = sem a página Voz).
-        self._speech = speech
         self._closed = False
         self.set_transient_for(parent)
         self.set_modal(True)
@@ -77,9 +68,6 @@ class PreferencesWindow(Adw.PreferencesWindow):
         self._build_api_page()
         self._build_maritaca_page()
         self._build_behavior_page()
-        self._voice_page = self._build_voice_page() if speech is not None else None
-        if initial_page == "voice" and self._voice_page is not None:
-            self.set_visible_page(self._voice_page)
 
         # Grava ao fechar.
         self.connect("close-request", self._on_close)
@@ -456,274 +444,6 @@ class PreferencesWindow(Adw.PreferencesWindow):
 
 
     # ------------------------------------------------------------------ #
-    # Página: Voz (leitura em voz alta)                                    #
-    # ------------------------------------------------------------------ #
-
-    _TEST_SENTENCE = _(
-        "Olá! Esta é a voz que vai ler as respostas do POR.ai em voz alta."
-    )
-
-    def _build_voice_page(self) -> Adw.PreferencesPage:
-        page = Adw.PreferencesPage()
-        page.set_title(_("Voz"))
-        page.set_icon_name("audio-volume-high-symbolic")
-
-        group = Adw.PreferencesGroup()
-        group.set_title(_("Leitura em voz alta"))
-        group.set_description(
-            _("Transforma as respostas em fala com os modelos de voz (TTS) do "
-              "OpenRouter. Funciona com respostas de qualquer modelo, inclusive "
-              "os da Maritaca, mas precisa da chave do OpenRouter. É cobrado por "
-              "caractere lido, à parte do chat; blocos de código e links não são "
-              "lidos, e o áudio fica em cache — ouvir de novo não custa nada.")
-        )
-
-        self._tts_button_row = Adw.SwitchRow()
-        self._tts_button_row.set_title(_("Botão “Ouvir” nas respostas"))
-        self._tts_button_row.set_subtitle(
-            _("Mostra um alto-falante no topo de cada resposta.")
-        )
-        self._tts_button_row.set_active(self.config.tts_show_button)
-        group.add(self._tts_button_row)
-
-        self._tts_auto_row = Adw.SwitchRow()
-        self._tts_auto_row.set_title(_("Ler respostas automaticamente"))
-        self._tts_auto_row.set_subtitle(
-            _("Começa a ler cada resposta assim que ela termina de chegar.")
-        )
-        self._tts_auto_row.set_active(self.config.tts_auto_read)
-        group.add(self._tts_auto_row)
-        page.add(group)
-
-        model_group = Adw.PreferencesGroup()
-        model_group.set_title(_("Modelo e voz"))
-        refresh = Gtk.Button.new_from_icon_name("view-refresh-symbolic")
-        refresh.add_css_class("flat")
-        refresh.set_valign(Gtk.Align.CENTER)
-        refresh.set_tooltip_text(_("Atualizar a lista de modelos de voz"))
-        refresh.connect("clicked", lambda *_a: self._load_voice_models(force=True))
-        model_group.set_header_suffix(refresh)
-        self._tts_refresh_button = refresh
-
-        # Estado: lista de modelos exibida e modelo/voz atuais.
-        self._tts_models: List[tts.SpeechModel] = []
-        self._tts_model_ids: List[str] = [""]
-        self._tts_voice_ids: List[str] = [""]
-        self._tts_selected_model = self.config.tts_model
-        self._tts_selected_voice = self.config.tts_voice
-        self._tts_syncing = False
-
-        self._tts_model_row = Adw.ComboRow()
-        self._tts_model_row.set_title(_("Modelo de voz"))
-        self._make_searchable(self._tts_model_row)
-        if hasattr(self._tts_model_row, "set_subtitle_lines"):
-            self._tts_model_row.set_subtitle_lines(3)
-        self._tts_model_row.connect("notify::selected", self._on_tts_model_selected)
-        model_group.add(self._tts_model_row)
-
-        self._tts_voice_row = Adw.ComboRow()
-        self._tts_voice_row.set_title(_("Voz"))
-        self._make_searchable(self._tts_voice_row)
-        self._tts_voice_row.connect("notify::selected", self._on_tts_voice_selected)
-        model_group.add(self._tts_voice_row)
-
-        # Modelos sem lista fixa de vozes ("guiados por descrição"): campo livre.
-        self._tts_voice_entry = Adw.EntryRow()
-        self._tts_voice_entry.set_title(_("Voz (ID ou descrição, opcional)"))
-        self._tts_voice_entry.set_visible(False)
-        model_group.add(self._tts_voice_entry)
-
-        speed_row = Adw.ActionRow()
-        speed_row.set_title(_("Velocidade"))
-        self._tts_speed_scale = Gtk.Scale(
-            orientation=Gtk.Orientation.HORIZONTAL,
-            adjustment=Gtk.Adjustment(
-                value=self.config.tts_speed, lower=0.5, upper=2.0,
-                step_increment=0.05, page_increment=0.25,
-            ),
-        )
-        self._tts_speed_scale.set_digits(2)
-        self._tts_speed_scale.set_draw_value(True)
-        self._tts_speed_scale.set_value_pos(Gtk.PositionType.LEFT)
-        self._tts_speed_scale.set_size_request(220, -1)
-        self._tts_speed_scale.set_valign(Gtk.Align.CENTER)
-        self._tts_speed_scale.add_mark(1.0, Gtk.PositionType.BOTTOM, None)
-        speed_row.add_suffix(self._tts_speed_scale)
-        model_group.add(speed_row)
-        self._tts_speed_row = speed_row
-
-        self._tts_test_button = Gtk.Button(label=_("Testar voz"))
-        self._tts_test_button.add_css_class("pill")
-        self._tts_test_button.set_halign(Gtk.Align.CENTER)
-        self._tts_test_button.set_margin_top(18)
-        self._tts_test_button.connect("clicked", self._on_tts_test)
-        model_group.add(self._tts_test_button)
-        page.add(model_group)
-
-        self._populate_tts_models()  # mostra o modelo salvo já, antes da lista
-        self._load_voice_models()
-        self.add(page)
-        return page
-
-    @staticmethod
-    def _make_searchable(row: Adw.ComboRow) -> None:
-        """Busca por digitação no popover (libadwaita ≥ 1.4): os catálogos
-        de voz têm dezenas de modelos e algumas centenas de vozes."""
-        if hasattr(row, "set_enable_search"):
-            row.set_expression(Gtk.PropertyExpression.new(Gtk.StringObject, None, "string"))
-            row.set_enable_search(True)
-
-    def _load_voice_models(self, force: bool = False) -> None:
-        self._tts_refresh_button.set_sensitive(False)
-        if not self._tts_models:
-            self._tts_model_row.set_subtitle(_("Carregando os modelos de voz do OpenRouter…"))
-        self._speech.load_models(
-            self._on_voice_models_loaded, force=force,
-            api_key=self._api_key_row.get_text(),
-        )
-
-    def _on_voice_models_loaded(self, models: List[tts.SpeechModel], error: Optional[str]) -> None:
-        # A janela pode ter sido fechada enquanto a lista era baixada.
-        if self._closed:
-            return
-        self._tts_refresh_button.set_sensitive(True)
-        if models:
-            self._tts_models = models
-        self._populate_tts_models()
-        if error and not models:
-            self._tts_model_row.set_subtitle(
-                _("Não foi possível baixar a lista: {error}").format(error=error)
-            )
-
-    def _populate_tts_models(self) -> None:
-        current = self._tts_selected_model
-        ids = [""] + [m.id for m in self._tts_models]
-        labels = [_("Nenhum (desligado)")] + [m.label for m in self._tts_models]
-        if current and current not in ids:
-            # Modelo salvo que não veio na lista (catálogo fora do ar, modelo
-            # privado/BYOK): continua selecionável.
-            ids.append(current)
-            labels.append(current)
-        self._tts_syncing = True
-        self._tts_model_ids = ids
-        self._tts_model_row.set_model(Gtk.StringList.new(labels))
-        self._tts_model_row.set_selected(ids.index(current) if current in ids else 0)
-        self._tts_syncing = False
-        self._sync_tts_model_details()
-
-    def _current_tts_model(self) -> Optional[tts.SpeechModel]:
-        for model in self._tts_models:
-            if model.id == self._tts_selected_model:
-                return model
-        return None
-
-    def _on_tts_model_selected(self, *_args) -> None:
-        if self._tts_syncing:
-            return
-        index = self._tts_model_row.get_selected()
-        if 0 <= index < len(self._tts_model_ids):
-            self._tts_selected_model = self._tts_model_ids[index]
-        self._sync_tts_model_details()
-
-    def _sync_tts_model_details(self) -> None:
-        """Atualiza descrição, lista de vozes e faixa de velocidade conforme
-        o modelo escolhido."""
-        model = self._current_tts_model()
-        model_id = self._tts_selected_model
-        has_model = bool(model_id)
-
-        if not has_model:
-            self._tts_model_row.set_subtitle(
-                _("Escolha um modelo para ativar o botão “Ouvir”.")
-            )
-        elif model is None:
-            self._tts_model_row.set_subtitle(model_id)
-        else:
-            details = [model.id]
-            if model.languages:
-                details.append(ngettext(
-                    "{n} idioma", "{n} idiomas", len(model.languages)
-                ).format(n=len(model.languages)))
-            description = model.description
-            if len(description) > 180:
-                description = description[:177].rstrip() + "…"
-            self._tts_model_row.set_subtitle(" · ".join(details) + (f"\n{description}" if description else ""))
-            self._tts_model_row.set_tooltip_text(model.description or model.id)
-
-        # Vozes.
-        voices = tts.sort_voices(model.voices, resolve_language()) if model else []
-        wanted = self._tts_selected_voice
-        self._tts_syncing = True
-        self._tts_voice_ids = [""] + voices
-        labels = [_("Automática")] + voices
-        self._tts_voice_row.set_model(Gtk.StringList.new(labels))
-        self._tts_voice_row.set_selected(
-            self._tts_voice_ids.index(wanted) if wanted in self._tts_voice_ids else 0
-        )
-        self._tts_syncing = False
-        self._tts_voice_row.set_visible(has_model and (model is None or model.has_voice_list))
-        self._tts_voice_row.set_subtitle(
-            _("Automática = a primeira voz do idioma da interface.") if voices else ""
-        )
-        free_voice = has_model and (model is None or not model.has_voice_list)
-        self._tts_voice_entry.set_visible(free_voice)
-        if free_voice:
-            # Modelo sem lista: o campo livre guarda a voz (a combo some).
-            self._tts_voice_row.set_visible(False)
-            if not self._tts_voice_entry.get_text() and wanted:
-                self._tts_voice_entry.set_text(wanted)
-
-        # Velocidade.
-        if model is not None and model.has_speed:
-            adjustment = self._tts_speed_scale.get_adjustment()
-            adjustment.set_lower(model.speed_min)
-            adjustment.set_upper(model.speed_max)
-            self._tts_speed_row.set_sensitive(True)
-            self._tts_speed_row.set_subtitle(
-                _("De {min} a {max} neste modelo.").format(
-                    min=f"{model.speed_min:g}", max=f"{model.speed_max:g}")
-            )
-        else:
-            self._tts_speed_row.set_sensitive(False)
-            self._tts_speed_row.set_subtitle(
-                _("Este modelo não publica ajuste de velocidade.") if has_model else ""
-            )
-        self._tts_test_button.set_sensitive(has_model)
-
-    def _on_tts_voice_selected(self, *_args) -> None:
-        if self._tts_syncing:
-            return
-        index = self._tts_voice_row.get_selected()
-        if 0 <= index < len(self._tts_voice_ids):
-            self._tts_selected_voice = self._tts_voice_ids[index]
-
-    def _tts_voice_value(self) -> str:
-        if self._tts_voice_entry.get_visible():
-            return self._tts_voice_entry.get_text().strip()
-        return self._tts_selected_voice
-
-    def _on_tts_test(self, *_args) -> None:
-        if self._speech.is_speaking(self):
-            self._speech.stop()
-            return
-        self._speech.speak_text(
-            self._TEST_SENTENCE,
-            owner=self,
-            model=self._tts_selected_model,
-            voice=self._tts_voice_value(),
-            speed=round(self._tts_speed_scale.get_value(), 2),
-            api_key=self._api_key_row.get_text(),
-        )
-
-    def set_speak_state(self, state: str) -> None:
-        """Estado do "Testar voz" (chamado pelo SpeechController)."""
-        labels = {
-            "loading": _("Gerando áudio…"),
-            "playing": _("Parar"),
-        }
-        self._tts_test_button.set_label(labels.get(state, _("Testar voz")))
-
-    # ------------------------------------------------------------------ #
     # Persistência                                                         #
     # ------------------------------------------------------------------ #
 
@@ -753,16 +473,6 @@ class PreferencesWindow(Adw.PreferencesWindow):
             self._privacy_row, _PRIVACY_OPTIONS
         )
         self.config.set("auto_update_models", self._auto_models_row.get_active())
-
-        if self._voice_page is not None:
-            self.config.set("tts_show_button", self._tts_button_row.get_active())
-            self.config.set("tts_auto_read", self._tts_auto_row.get_active())
-            self.config.set("tts_model", self._tts_selected_model)
-            self.config.set("tts_voice", self._tts_voice_value())
-            self.config.set("tts_speed", round(self._tts_speed_scale.get_value(), 2))
-            # Um teste de voz ainda tocando não deve sobreviver à janela.
-            if self._speech.is_speaking(self):
-                self._speech.stop()
 
         models_text = self._buffer_text(self._models_view)
         models = [line.strip() for line in models_text.splitlines() if line.strip()]

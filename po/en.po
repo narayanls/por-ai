@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: por-ai\n"
 "Report-Msgid-Bugs-To: https://github.com/narayanls/por-ai/issues\n"
-"POT-Creation-Date: 2026-11-01 11:05-0300\n"
+"POT-Creation-Date: 2026-12-11 10:31-0300\n"
 "PO-Revision-Date: 2026-11-01 11:06-0300\n"
 "Last-Translator: \n"
 "Language-Team: English\n"
@@ -14,15 +14,15 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-#: usr/share/por-ai/core/assistant.py:383
+#: usr/share/por-ai/core/assistant.py:456
 msgid "retenção zero"
 msgstr "zero data retention"
 
-#: usr/share/por-ai/core/assistant.py:385
+#: usr/share/por-ai/core/assistant.py:458
 msgid "sem treino com os seus dados"
 msgstr "no training on your data"
 
-#: usr/share/por-ai/core/assistant.py:388
+#: usr/share/por-ai/core/assistant.py:461
 #, python-brace-format
 msgid ""
 "Nenhum provedor deste modelo atende ao filtro de privacidade ({level}). "
@@ -32,22 +32,21 @@ msgstr ""
 "None of this model's providers meet the privacy filter ({level}). Choose "
 "another model or relax the filter in Preferences ▸ OpenRouter ▸ Privacy."
 
-#: usr/share/por-ai/core/assistant.py:599
+#: usr/share/por-ai/core/assistant.py:687
 #, python-brace-format
 msgid ""
 "Configure a chave da API da Maritaca em Preferências para usar o modelo "
 "{model}."
 msgstr "Set up the Maritaca API key in Preferences to use the model {model}."
 
-#: usr/share/por-ai/core/assistant.py:604
+#: usr/share/por-ai/core/assistant.py:692
 #, python-brace-format
 msgid ""
 "Configure a chave da API do OpenRouter em Preferências para usar o modelo "
 "{model}."
-msgstr ""
-"Set up the OpenRouter API key in Preferences to use the model {model}."
+msgstr "Set up the OpenRouter API key in Preferences to use the model {model}."
 
-#: usr/share/por-ai/core/assistant.py:616
+#: usr/share/por-ai/core/assistant.py:704
 msgid ""
 "A pesquisa na web só está disponível nos modelos do OpenRouter. Desative o "
 "botão de pesquisa ou escolha outro modelo."
@@ -55,7 +54,7 @@ msgstr ""
 "Web search is only available for OpenRouter models. Turn off the search "
 "button or choose another model."
 
-#: usr/share/por-ai/core/assistant.py:624
+#: usr/share/por-ai/core/assistant.py:712
 msgid ""
 "A pesquisa na web não funciona com modelos de geração de imagem. Desative o "
 "botão de pesquisa e envie de novo."
@@ -63,24 +62,34 @@ msgstr ""
 "Web search does not work with image generation models. Turn off the search "
 "button and send again."
 
-#: usr/share/por-ai/core/assistant.py:630
+#: usr/share/por-ai/core/assistant.py:718
 #, python-brace-format
 msgid ""
 "O modelo {model} não aceita ferramentas (tools), então não consegue usar a "
 "pesquisa na web. Escolha outro modelo ou desative o botão de pesquisa."
 msgstr ""
-"The model {model} does not accept tools, so it cannot use web search. Choose"
-" another model or turn off the search button."
+"The model {model} does not accept tools, so it cannot use web search. Choose "
+"another model or turn off the search button."
 
-#: usr/share/por-ai/core/assistant.py:746
+#: usr/share/por-ai/core/assistant.py:873
 msgid "Cancelado pelo usuário."
 msgstr "Cancelled by the user."
 
-#: usr/share/por-ai/core/assistant.py:838
+#: usr/share/por-ai/core/assistant.py:917
+msgid ""
+"A resposta foi cortada pelo limite de tokens do modelo antes de terminar. Se "
+"era um arquivo, planilha ou apresentação, peça uma versão mais curta, "
+"aumente o limite em Preferências ou use outro modelo."
+msgstr ""
+"The response was cut off by the model's token limit before it finished. If "
+"it was a file, spreadsheet or presentation, ask for a shorter version, raise "
+"the limit in Preferences or use another model."
+
+#: usr/share/por-ai/core/assistant.py:989
 msgid "Nenhum provedor configurado."
 msgstr "No provider configured."
 
-#: usr/share/por-ai/core/assistant.py:881
+#: usr/share/por-ai/core/assistant.py:1032
 #, python-brace-format
 msgid ""
 "Não foi possível obter a lista de provedores com retenção zero, então o "
@@ -89,41 +98,54 @@ msgstr ""
 "Could not get the list of zero data retention providers, so the catalog was "
 "not updated: {error}"
 
-#: usr/share/por-ai/core/assistant.py:923
+#: usr/share/por-ai/core/assistant.py:1083
 msgid "Instale python3-pypdf para anexar PDFs."
 msgstr "Install python3-pypdf to attach PDFs."
 
-#: usr/share/por-ai/core/assistant.py:925
+#: usr/share/por-ai/core/assistant.py:1085
 msgid "Instale python3-odfpy para anexar arquivos ODT."
 msgstr "Install python3-odfpy to attach ODT files."
 
-#: usr/share/por-ai/core/assistant.py:927
+#: usr/share/por-ai/core/assistant.py:1087
 msgid "Instale python3-odfpy para anexar arquivos ODS."
 msgstr "Install python3-odfpy to attach ODS files."
 
-#: usr/share/por-ai/core/assistant.py:929
+#: usr/share/por-ai/core/assistant.py:1089
+msgid "Instale python3-odfpy para anexar arquivos ODP."
+msgstr "Install python3-odfpy to attach ODP files."
+
+#: usr/share/por-ai/core/assistant.py:1091
+msgid ""
+"Arquivos .pptx não são suportados. Salve como .odp no LibreOffice Impress e "
+"anexe de novo."
+msgstr ""
+".pptx files are not supported. Save as .odp in LibreOffice Impress and "
+"attach it again."
+
+#: usr/share/por-ai/core/assistant.py:1094
 msgid "Instale python3-openpyxl para anexar arquivos XLSX."
 msgstr "Install python3-openpyxl to attach XLSX files."
 
-#: usr/share/por-ai/core/assistant.py:931
+#: usr/share/por-ai/core/assistant.py:1096
 msgid "Arquivos .docx não são suportados. Converta para .odt ou .txt."
 msgstr ".docx files are not supported. Convert to .odt or .txt."
 
-#: usr/share/por-ai/core/assistant.py:932
+#: usr/share/por-ai/core/assistant.py:1097
 msgid "Tipo de arquivo não suportado."
 msgstr "Unsupported file type."
 
-#: usr/share/por-ai/core/assistant.py:950
+#: usr/share/por-ai/core/assistant.py:1119
+#: usr/share/por-ai/core/html_reader.py:308
 #, python-brace-format
 msgid "Erro ao ler arquivo: {error}"
 msgstr "Error reading file: {error}"
 
-#: usr/share/por-ai/core/assistant.py:1003
+#: usr/share/por-ai/core/assistant.py:1172
 #, python-brace-format
 msgid "Erro ao ler imagem: {error}"
 msgstr "Error reading image: {error}"
 
-#: usr/share/por-ai/core/assistant.py:1046
+#: usr/share/por-ai/core/assistant.py:1215
 msgid ""
 "Rasterização de SVG indisponível (falta o loader de SVG da librsvg para o "
 "gdk-pixbuf)."
@@ -131,72 +153,100 @@ msgstr ""
 "SVG rasterization unavailable (the librsvg SVG loader for gdk-pixbuf is "
 "missing)."
 
-#: usr/share/por-ai/core/assistant.py:1063
+#: usr/share/por-ai/core/assistant.py:1232
 #, python-brace-format
 msgid "Erro ao rasterizar SVG: {error}"
 msgstr "Error rasterizing SVG: {error}"
 
-#: usr/share/por-ai/core/assistant.py:1065
+#: usr/share/por-ai/core/assistant.py:1234
 msgid "Erro ao rasterizar SVG: PNG vazio."
 msgstr "Error rasterizing SVG: empty PNG."
 
-#: usr/share/por-ai/core/assistant.py:1128
-#: usr/share/por-ai/core/assistant.py:1145
+#: usr/share/por-ai/core/assistant.py:1299
 msgid "Imagem gerada"
 msgstr "Generated image"
 
-#: usr/share/por-ai/core/assistant.py:1216
-#: usr/share/por-ai/core/assistant.py:1230
+#: usr/share/por-ai/core/assistant.py:1382
+#: usr/share/por-ai/core/assistant.py:1425
+#: usr/share/por-ai/core/sheet_gen.py:212
+#: usr/share/por-ai/core/sheet_gen.py:213
+msgid "Planilha"
+msgstr "Spreadsheet"
+
+#: usr/share/por-ai/core/assistant.py:1391
+#: usr/share/por-ai/core/assistant.py:1434
 #, python-brace-format
 msgid "Baixar planilha (.{ext})"
 msgstr "Download spreadsheet (.{ext})"
 
-#: usr/share/por-ai/core/assistant.py:1242
+#: usr/share/por-ai/core/assistant.py:1466
+#: usr/share/por-ai/core/slide_gen.py:335
+msgid "Apresentação"
+msgstr "Presentation"
+
+#: usr/share/por-ai/core/assistant.py:1474
+#, python-brace-format
+msgid "Baixar apresentação (.{ext})"
+msgstr "Download presentation (.{ext})"
+
+#: usr/share/por-ai/core/assistant.py:1610
 msgid "Instale python3-pypdf para ler PDFs."
 msgstr "Install python3-pypdf to read PDFs."
 
-#: usr/share/por-ai/core/assistant.py:1248
+#: usr/share/por-ai/core/assistant.py:1616
 #, python-brace-format
 msgid "Erro ao ler PDF: {error}"
 msgstr "Error reading PDF: {error}"
 
-#: usr/share/por-ai/core/assistant.py:1251
-msgid ""
-"Não foi possível extrair texto do PDF (pode ser imagem ou estar vazio)."
+#: usr/share/por-ai/core/assistant.py:1619
+msgid "Não foi possível extrair texto do PDF (pode ser imagem ou estar vazio)."
 msgstr "Could not extract text from the PDF (it may be an image or empty)."
 
-#: usr/share/por-ai/core/assistant.py:1259
+#: usr/share/por-ai/core/assistant.py:1627
 msgid "Instale python3-odfpy para ler ODT."
 msgstr "Install python3-odfpy to read ODT."
 
-#: usr/share/por-ai/core/assistant.py:1273
+#: usr/share/por-ai/core/assistant.py:1641
 #, python-brace-format
 msgid "Erro ao ler ODT: {error}"
 msgstr "Error reading ODT: {error}"
 
-#: usr/share/por-ai/core/assistant.py:1278
+#: usr/share/por-ai/core/assistant.py:1646
 msgid "Instale python3-odfpy para ler arquivos ODS."
 msgstr "Install python3-odfpy to read ODS files."
 
-#: usr/share/por-ai/core/assistant.py:1296
+#: usr/share/por-ai/core/assistant.py:1664
 #, python-brace-format
 msgid "Erro ao ler ODS: {error}"
 msgstr "Error reading ODS: {error}"
 
-#: usr/share/por-ai/core/assistant.py:1304
+#: usr/share/por-ai/core/assistant.py:1673
+msgid "Instale python3-odfpy para ler arquivos ODP."
+msgstr "Install python3-odfpy to read ODP files."
+
+#: usr/share/por-ai/core/assistant.py:1700
+#, python-brace-format
+msgid "Erro ao ler ODP: {error}"
+msgstr "Error reading ODP: {error}"
+
+#: usr/share/por-ai/core/assistant.py:1702
+msgid "A apresentação está vazia."
+msgstr "The presentation is empty."
+
+#: usr/share/por-ai/core/assistant.py:1711
 msgid "Instale python3-openpyxl para ler arquivos XLSX."
 msgstr "Install python3-openpyxl to read XLSX files."
 
-#: usr/share/por-ai/core/assistant.py:1320
+#: usr/share/por-ai/core/assistant.py:1727
 #, python-brace-format
 msgid "Erro ao ler XLSX: {error}"
 msgstr "Error reading XLSX: {error}"
 
-#: usr/share/por-ai/core/assistant.py:1322
+#: usr/share/por-ai/core/assistant.py:1729
 msgid "A planilha está vazia."
 msgstr "The spreadsheet is empty."
 
-#: usr/share/por-ai/core/config.py:33
+#: usr/share/por-ai/core/config.py:45
 msgid ""
 "Você é um assistente útil, direto e honesto. Responda no idioma do usuário, "
 "a menos que o usuário peça outro idioma. Quando o usuário enviar um arquivo "
@@ -204,13 +254,94 @@ msgid ""
 "resposta de uma pergunta informe o usuário de sua limitação e o oriente de "
 "como pode encontrar a resposta."
 msgstr ""
-"You are a helpful, direct and honest assistant. Reply in the user's language"
-" unless the user asks for another language. When the user sends a file for "
-"analysis, do not rewrite it unless asked. When you do not know the answer to"
-" a question, tell the user about your limitation and guide them on how they "
+"You are a helpful, direct and honest assistant. Reply in the user's language "
+"unless the user asks for another language. When the user sends a file for "
+"analysis, do not rewrite it unless asked. When you do not know the answer to "
+"a question, tell the user about your limitation and guide them on how they "
 "can find the answer."
 
-#: usr/share/por-ai/core/maritaca.py:56
+#: usr/share/por-ai/core/file_gen.py:317
+#, python-brace-format
+msgid "Baixar {name} ({lines} linha)"
+msgid_plural "Baixar {name} ({lines} linhas)"
+msgstr[0] "Download {name} ({lines} line)"
+msgstr[1] "Download {name} ({lines} lines)"
+
+#: usr/share/por-ai/core/file_gen.py:323
+#, python-brace-format
+msgid ""
+"A linha {line} de {name} parece um trecho omitido pelo modelo (\"...\", "
+"\"resto do código\"). Confira antes de usar ou peça o arquivo completo de "
+"novo."
+msgstr ""
+"Line {line} of {name} looks like a section the model left out (\"...\", "
+"\"rest of the code\"). Check it before using it or ask for the complete file "
+"again."
+
+#: usr/share/por-ai/core/file_gen.py:355
+#, python-brace-format
+msgid "gerando {name}…"
+msgstr "generating {name}…"
+
+#: usr/share/por-ai/core/file_gen.py:355
+#, python-brace-format
+msgid "salvando {name}…"
+msgstr "saving {name}…"
+
+#: usr/share/por-ai/core/file_gen.py:358
+#, python-brace-format
+msgid "({lines} linha)"
+msgid_plural "({lines} linhas)"
+msgstr[0] "({lines} line)"
+msgstr[1] "({lines} lines)"
+
+#: usr/share/por-ai/core/file_gen.py:360
+msgid "apresentação"
+msgstr "presentation"
+
+#: usr/share/por-ai/core/file_gen.py:360
+msgid "planilha"
+msgstr "spreadsheet"
+
+#: usr/share/por-ai/core/file_gen.py:361
+#, python-brace-format
+msgid "gerando {kind}…"
+msgstr "generating {kind}…"
+
+#: usr/share/por-ai/core/html_reader.py:315
+msgid "O arquivo HTML está vazio."
+msgstr "The HTML file is empty."
+
+#: usr/share/por-ai/core/html_reader.py:324
+msgid ""
+"[Página HTML grande: o conteúdo de scripts/estilos extensos e os comentários "
+"foram omitidos para economizar tokens.]"
+msgstr ""
+"[Large HTML page: long script/style content and comments were omitted to "
+"save tokens.]"
+
+#: usr/share/por-ai/core/html_reader.py:332
+msgid ""
+"Não foi possível extrair texto do HTML (a página pode ser gerada só por "
+"JavaScript)."
+msgstr ""
+"Could not extract text from the HTML (the page may be generated by "
+"JavaScript only)."
+
+#: usr/share/por-ai/core/html_reader.py:339
+#, python-brace-format
+msgid ""
+"[Página HTML muito grande ({chars} caracteres de código-fonte): enviado só o "
+"texto visível. Se precisar do código, peça ao usuário um trecho específico.]"
+msgstr ""
+"[Very large HTML page ({chars} characters of source code): only the visible "
+"text was sent. If you need the code, ask the user for a specific excerpt.]"
+
+#: usr/share/por-ai/core/html_reader.py:344
+msgid "[O texto também foi cortado no fim por ser muito longo.]"
+msgstr "[The text was also cut off at the end because it was too long.]"
+
+#: usr/share/por-ai/core/maritaca.py:99
 msgid "Configure a chave da API da Maritaca em Preferências."
 msgstr "Set up the Maritaca API key in Preferences."
 
@@ -218,42 +349,42 @@ msgstr "Set up the Maritaca API key in Preferences."
 msgid "Configure a chave da API OpenRouter em Preferências."
 msgstr "Set up the OpenRouter API key in Preferences."
 
-#: usr/share/por-ai/core/openrouter.py:150
-#: usr/share/por-ai/core/openrouter.py:206
-#: usr/share/por-ai/core/openrouter.py:394
+#: usr/share/por-ai/core/openrouter.py:155
+#: usr/share/por-ai/core/openrouter.py:212
+#: usr/share/por-ai/core/openrouter.py:402
 #, python-brace-format
 msgid "Tempo de espera esgotado ao contatar {provider}: {error}"
 msgstr "Timed out contacting {provider}: {error}"
 
-#: usr/share/por-ai/core/openrouter.py:156
-#: usr/share/por-ai/core/openrouter.py:212
-#: usr/share/por-ai/core/openrouter.py:400
+#: usr/share/por-ai/core/openrouter.py:161
+#: usr/share/por-ai/core/openrouter.py:218
+#: usr/share/por-ai/core/openrouter.py:408
 #, python-brace-format
 msgid "Falha de conexão com {provider}: {error}"
 msgstr "Connection to {provider} failed: {error}"
 
-#: usr/share/por-ai/core/openrouter.py:161
-#: usr/share/por-ai/core/openrouter.py:217
-#: usr/share/por-ai/core/openrouter.py:405
+#: usr/share/por-ai/core/openrouter.py:166
+#: usr/share/por-ai/core/openrouter.py:223
+#: usr/share/por-ai/core/openrouter.py:413
 #, python-brace-format
 msgid "Falha ao contatar {provider}: {error}"
 msgstr "Failed to contact {provider}: {error}"
 
-#: usr/share/por-ai/core/openrouter.py:172
-#: usr/share/por-ai/core/openrouter.py:226
+#: usr/share/por-ai/core/openrouter.py:177
+#: usr/share/por-ai/core/openrouter.py:232
 #, python-brace-format
 msgid "{provider} retornou JSON inválido."
 msgstr "{provider} returned invalid JSON."
 
-#: usr/share/por-ai/core/openrouter.py:230
+#: usr/share/por-ai/core/openrouter.py:236
 msgid "O provedor retornou uma resposta vazia."
 msgstr "The provider returned an empty response."
 
-#: usr/share/por-ai/core/openrouter.py:253
-#: usr/share/por-ai/core/openrouter.py:423
+#: usr/share/por-ai/core/openrouter.py:260
+#: usr/share/por-ai/core/openrouter.py:432
 msgid ""
-"O modelo esgotou o limite de tokens pensando e não chegou a gerar a resposta"
-" final (finish_reason=error). Aumente o limite de tokens em Preferências, "
+"O modelo esgotou o limite de tokens pensando e não chegou a gerar a resposta "
+"final (finish_reason=error). Aumente o limite de tokens em Preferências, "
 "reduza o esforço de raciocínio, reduza o tamanho do prompt, ou tente um "
 "modelo com raciocínio menos verboso."
 msgstr ""
@@ -262,8 +393,8 @@ msgstr ""
 "lower the reasoning effort, shorten the prompt, or try a model with less "
 "verbose reasoning."
 
-#: usr/share/por-ai/core/openrouter.py:261
-#: usr/share/por-ai/core/openrouter.py:431
+#: usr/share/por-ai/core/openrouter.py:268
+#: usr/share/por-ai/core/openrouter.py:440
 #, python-brace-format
 msgid ""
 "O modelo só retornou raciocínio interno, sem uma resposta final "
@@ -272,53 +403,363 @@ msgstr ""
 "The model only returned internal reasoning, with no final answer "
 "(finish_reason={reason})."
 
-#: usr/share/por-ai/core/openrouter.py:263
-#: usr/share/por-ai/core/openrouter.py:433
+#: usr/share/por-ai/core/openrouter.py:270
+#: usr/share/por-ai/core/openrouter.py:442
 msgid "desconhecido"
 msgstr "unknown"
 
-#: usr/share/por-ai/core/openrouter.py:265
-#: usr/share/por-ai/core/openrouter.py:435
+#: usr/share/por-ai/core/openrouter.py:272
+#: usr/share/por-ai/core/openrouter.py:444
 msgid "O provedor não retornou conteúdo utilizável."
 msgstr "The provider returned no usable content."
 
-#: usr/share/por-ai/core/openrouter.py:414
+#: usr/share/por-ai/core/openrouter.py:423
 #, python-brace-format
 msgid "O provedor retornou um erro durante a geração: {error}"
 msgstr "The provider returned an error during generation: {error}"
 
-#: usr/share/por-ai/core/openrouter.py:668
+#: usr/share/por-ai/core/openrouter.py:677
 msgid "Erro desconhecido."
 msgstr "Unknown error."
 
 #. TRANSLATORS: {provider} é OpenRouter ou Maritaca; {status} vira "HTTP 401".
-#: usr/share/por-ai/core/openrouter.py:699
+#: usr/share/por-ai/core/openrouter.py:708
 #, python-brace-format
 msgid "{provider} respondeu {status}: {message}"
 msgstr "{provider} responded {status}: {message}"
 
-#: usr/share/por-ai/core/sheet_gen.py:207
-#: usr/share/por-ai/core/sheet_gen.py:208
-msgid "Planilha"
-msgstr "Spreadsheet"
+#: usr/share/por-ai/core/preferences.py:28
+#: usr/share/por-ai/ui/preferences.py:28
+msgid "Padrão"
+msgstr "Default"
 
-#: usr/share/por-ai/core/storage.py:89 usr/share/por-ai/core/storage.py:153
+#: usr/share/por-ai/core/preferences.py:29
+#: usr/share/por-ai/ui/preferences.py:29
+msgid "Deixa o OpenRouter escolher, priorizando os provedores mais baratos."
+msgstr "Lets OpenRouter choose, prioritizing the cheapest providers."
+
+#: usr/share/por-ai/core/preferences.py:30
+#: usr/share/por-ai/core/preferences.py:397
+#: usr/share/por-ai/ui/preferences.py:30 usr/share/por-ai/ui/preferences.py:398
+msgid "Velocidade"
+msgstr "Speed"
+
+#: usr/share/por-ai/core/preferences.py:31
+#: usr/share/por-ai/ui/preferences.py:31
+msgid "Prioriza o provedor que gera mais tokens por segundo."
+msgstr "Prioritizes the provider that generates the most tokens per second."
+
+#: usr/share/por-ai/core/preferences.py:32
+#: usr/share/por-ai/ui/preferences.py:32
+msgid "Latência"
+msgstr "Latency"
+
+#: usr/share/por-ai/core/preferences.py:33
+#: usr/share/por-ai/ui/preferences.py:33
+msgid "Prioriza o provedor que começa a responder mais rápido."
+msgstr "Prioritizes the provider that starts answering fastest."
+
+#: usr/share/por-ai/core/preferences.py:34
+#: usr/share/por-ai/ui/preferences.py:34
+msgid "Preço"
+msgstr "Price"
+
+#: usr/share/por-ai/core/preferences.py:35
+#: usr/share/por-ai/ui/preferences.py:35
+msgid "Sempre o provedor mais barato, sem balanceamento."
+msgstr "Always the cheapest provider, with no load balancing."
+
+#: usr/share/por-ai/core/preferences.py:40
+#: usr/share/por-ai/ui/preferences.py:40 usr/share/por-ai/ui/window.py:3735
+msgid "Todos"
+msgstr "All"
+
+#: usr/share/por-ai/core/preferences.py:41
+#: usr/share/por-ai/ui/preferences.py:41
+msgid ""
+"Qualquer provedor, inclusive os que retêm e treinam com os prompts (a "
+"política da sua conta no site do OpenRouter continua valendo)."
+msgstr ""
+"Any provider, including those that retain and train on prompts (your account "
+"policy on the OpenRouter website still applies)."
+
+#: usr/share/por-ai/core/preferences.py:43
+#: usr/share/por-ai/ui/preferences.py:43 usr/share/por-ai/ui/window.py:3736
+msgid "Sem treino"
+msgstr "No training"
+
+#: usr/share/por-ai/core/preferences.py:44
+#: usr/share/por-ai/ui/preferences.py:44
+msgid ""
+"Só provedores que não treinam com os seus prompts. Alguns ainda podem retê-"
+"los por um tempo (escudos amarelo e verde no site). A lista de modelos não "
+"muda; um modelo sem provedor compatível avisa no envio."
+msgstr ""
+"Only providers that do not train on your prompts. Some may still retain them "
+"for a while (yellow and green shields on the website). The model list does "
+"not change; a model with no compatible provider warns you when sending."
+
+#: usr/share/por-ai/core/preferences.py:47
+#: usr/share/por-ai/ui/preferences.py:47 usr/share/por-ai/ui/window.py:3737
+msgid "Retenção zero"
+msgstr "Zero retention"
+
+#: usr/share/por-ai/core/preferences.py:48
+#: usr/share/por-ai/ui/preferences.py:48
+msgid ""
+"Só provedores que não retêm nem treinam com os seus prompts (escudo verde no "
+"site). A lista de modelos passa a mostrar só os compatíveis."
+msgstr ""
+"Only providers that neither retain nor train on your prompts (green shield "
+"on the website). The model list then shows only compatible models."
+
+#: usr/share/por-ai/core/preferences.py:64
+#: usr/share/por-ai/ui/preferences.py:65 usr/share/por-ai/ui/window.py:824
+msgid "Preferências"
+msgstr "Preferences"
+
+#: usr/share/por-ai/core/preferences.py:90
+#: usr/share/por-ai/core/preferences.py:194
+#: usr/share/por-ai/ui/preferences.py:91 usr/share/por-ai/ui/preferences.py:195
+msgid "Conexão"
+msgstr "Connection"
+
+#: usr/share/por-ai/core/preferences.py:92
+msgid ""
+"Sua chave fica salva localmente em ~/.config/por-ai/secrets.json (permissão "
+"0600), separada do config.json. O conteúdo das conversas é enviado ao "
+"provedor do modelo escolhido através do OpenRouter. Opcional se você usar só "
+"a Maritaca."
+msgstr ""
+"Your key is saved locally in ~/.config/por-ai/secrets.json (permission "
+"0600), separate from config.json. The content of your chats is sent to the "
+"provider of the chosen model through OpenRouter. Optional if you only use "
+"Maritaca."
+
+#: usr/share/por-ai/core/preferences.py:99
+#: usr/share/por-ai/core/preferences.py:204
+#: usr/share/por-ai/ui/preferences.py:100
+#: usr/share/por-ai/ui/preferences.py:205
+msgid "Chave da API"
+msgstr "API key"
+
+#: usr/share/por-ai/core/preferences.py:104
+#: usr/share/por-ai/ui/preferences.py:105
+msgid "Nome do app (X-Title)"
+msgstr "App name (X-Title)"
+
+#: usr/share/por-ai/core/preferences.py:117
+#: usr/share/por-ai/core/preferences.py:208
+#: usr/share/por-ai/ui/preferences.py:118
+#: usr/share/por-ai/ui/preferences.py:209
+msgid "Confirmar"
+msgstr "Confirm"
+
+#: usr/share/por-ai/core/preferences.py:122
+#: usr/share/por-ai/core/preferences.py:213
+#: usr/share/por-ai/ui/preferences.py:123
+#: usr/share/por-ai/ui/preferences.py:214
+msgid "Salvar e fechar as preferências"
+msgstr "Save and close preferences"
+
+#: usr/share/por-ai/core/preferences.py:133
+#: usr/share/por-ai/ui/preferences.py:134
+msgid "Privacidade"
+msgstr "Privacy"
+
+#: usr/share/por-ai/core/preferences.py:135
+#: usr/share/por-ai/ui/preferences.py:136
+msgid ""
+"Filtra para quais provedores o OpenRouter pode enviar suas mensagens. A "
+"pesquisa na web usa um serviço de busca à parte, que não passa por este "
+"filtro."
+msgstr ""
+"Filters which providers OpenRouter may send your messages to. Web search "
+"uses a separate search service that does not go through this filter."
+
+#: usr/share/por-ai/core/preferences.py:140
+#: usr/share/por-ai/ui/preferences.py:141
+msgid "Provedores permitidos"
+msgstr "Allowed providers"
+
+#: usr/share/por-ai/core/preferences.py:148
+#: usr/share/por-ai/ui/preferences.py:149
+msgid "Modelos favoritos"
+msgstr "Favorite models"
+
+#: usr/share/por-ai/core/preferences.py:150
+#: usr/share/por-ai/ui/preferences.py:151
+msgid ""
+"Um ID por linha (ex.: anthropic/claude-3.5-sonnet). Esses aparecem no "
+"seletor da janela. Use o menu ▸ Atualizar modelos para puxar o catálogo "
+"completo do OpenRouter."
+msgstr ""
+"One ID per line (e.g. anthropic/claude-3.5-sonnet). These appear in the "
+"window's selector. Use menu ▸ Update models to fetch the full OpenRouter "
+"catalog."
+
+#: usr/share/por-ai/core/preferences.py:170
+#: usr/share/por-ai/ui/preferences.py:171
+msgid "Atualizar modelos automaticamente"
+msgstr "Update models automatically"
+
+#: usr/share/por-ai/core/preferences.py:172
+#: usr/share/por-ai/ui/preferences.py:173
+msgid ""
+"Puxa o catálogo do OpenRouter ao abrir o app, no máximo uma vez a cada 24 "
+"horas. Substitui a lista abaixo, como o item do menu."
+msgstr ""
+"Fetches the OpenRouter catalog when the app opens, at most once every 24 "
+"hours. Replaces the list below, like the menu item."
+
+#: usr/share/por-ai/core/preferences.py:196
+#: usr/share/por-ai/ui/preferences.py:197
+msgid ""
+"Chave da API da Maritaca AI (modelos Sabiá), criada em plataforma.maritaca."
+"ai. Fica salva no mesmo arquivo local da chave do OpenRouter. As conversas "
+"com os modelos maritaca/… vão direto para a Maritaca, sem passar pelo "
+"OpenRouter. Opcional se você usar só o OpenRouter."
+msgstr ""
+"Maritaca AI API key (Sabiá models), created at plataforma.maritaca.ai. It is "
+"saved in the same local file as the OpenRouter key. chats with maritaca/… "
+"models go straight to Maritaca, without going through OpenRouter. Optional "
+"if you only use OpenRouter."
+
+#: usr/share/por-ai/core/preferences.py:224
+#: usr/share/por-ai/ui/preferences.py:225
+msgid "Modelos"
+msgstr "Models"
+
+#: usr/share/por-ai/core/preferences.py:226
+#: usr/share/por-ai/ui/preferences.py:227
+msgid ""
+"Um ID por linha (ex.: sabia-4). O prefixo maritaca/ é acrescentado sozinho. "
+"Aparecem no seletor quando há chave da Maritaca. O menu ▸ Atualizar modelos "
+"também atualiza esta lista."
+msgstr ""
+"One ID per line (e.g. sabia-4). The maritaca/ prefix is added automatically. "
+"They appear in the selector when there is a Maritaca key. Menu ▸ Update "
+"models also updates this list."
+
+#: usr/share/por-ai/core/preferences.py:251
+#: usr/share/por-ai/ui/preferences.py:252
+msgid ""
+"Nos modelos da Maritaca não há pesquisa na web, filtro de privacidade nem "
+"prioridade do provedor: esses recursos são do OpenRouter. O esforço de "
+"raciocínio (botão 💭) funciona no S5."
+msgstr ""
+"Maritaca models have no web search, privacy filter or provider priority: "
+"those features belong to OpenRouter. Reasoning effort (💭 button) works on "
+"S5."
+
+#: usr/share/por-ai/core/preferences.py:294
+#: usr/share/por-ai/ui/preferences.py:295
+msgid "Comportamento"
+msgstr "Behavior"
+
+#: usr/share/por-ai/core/preferences.py:298
+#: usr/share/por-ai/ui/preferences.py:299
+msgid "Geração"
+msgstr "Generation"
+
+#: usr/share/por-ai/core/preferences.py:301
+#: usr/share/por-ai/ui/preferences.py:302
+msgid "Streaming"
+msgstr "Streaming"
+
+#: usr/share/por-ai/core/preferences.py:302
+#: usr/share/por-ai/ui/preferences.py:303
+msgid "Mostrar a resposta sendo escrita em tempo real"
+msgstr "Show the response as it is being written"
+
+#: usr/share/por-ai/core/preferences.py:307
+#: usr/share/por-ai/ui/preferences.py:308
+msgid "Ícone na bandeja do sistema"
+msgstr "System tray icon"
+
+#: usr/share/por-ai/core/preferences.py:309
+#: usr/share/por-ai/ui/preferences.py:310
+msgid ""
+"Mantém o app acessível pela área de notificação. No GNOME, requer a extensão "
+"“AppIndicator and KStatusNotifierItem Support”."
+msgstr ""
+"Keeps the app reachable from the notification area. On GNOME, requires the "
+"“AppIndicator and KStatusNotifierItem Support” extension."
+
+#: usr/share/por-ai/core/preferences.py:320
+#: usr/share/por-ai/ui/preferences.py:321
+msgid "Temperatura"
+msgstr "Temperature"
+
+#: usr/share/por-ai/core/preferences.py:321
+#: usr/share/por-ai/ui/preferences.py:322
+msgid "0 = determinístico, 2 = muito criativo"
+msgstr "0 = deterministic, 2 = very creative"
+
+#: usr/share/por-ai/core/preferences.py:346
+#: usr/share/por-ai/ui/preferences.py:347
+msgid "Prompt de sistema"
+msgstr "System prompt"
+
+#: usr/share/por-ai/core/preferences.py:348
+#: usr/share/por-ai/ui/preferences.py:349
+msgid "Instrução enviada no início de toda conversa."
+msgstr "Instruction sent at the start of every chat."
+
+#: usr/share/por-ai/core/preferences.py:362
+#: usr/share/por-ai/ui/preferences.py:363
+msgid "Restaurar padrão"
+msgstr "Restore default"
+
+#: usr/share/por-ai/core/preferences.py:366
+#: usr/share/por-ai/ui/preferences.py:367
+msgid "Voltar ao prompt de sistema padrão do POR.ai"
+msgstr "Go back to POR.ai's default system prompt"
+
+#: usr/share/por-ai/core/preferences.py:401
+#: usr/share/por-ai/ui/preferences.py:402
+msgid ""
+"Vale só para os modelos que suportam essa função. O esforço de raciocínio "
+"fica no botão 💭, ao lado do campo de mensagem, e é guardado em cada "
+"conversa."
+msgstr ""
+"Applies only to models that support this feature. The reasoning effort is in "
+"the 💭 button, next to the message field, and is saved in each chat."
+
+#: usr/share/por-ai/core/preferences.py:407
+#: usr/share/por-ai/ui/preferences.py:408
+msgid "Prioridade do provedor"
+msgstr "Provider priority"
+
+#: usr/share/por-ai/core/slide_gen.py:674
+msgid "(cont.)"
+msgstr "(cont.)"
+
+#: usr/share/por-ai/core/slide_gen.py:767
+msgid "Sim"
+msgstr "Yes"
+
+#: usr/share/por-ai/core/slide_gen.py:767
+msgid "Não"
+msgstr "No"
+
+#: usr/share/por-ai/core/storage.py:87 usr/share/por-ai/core/storage.py:222
 msgid "Conversa"
 msgstr "chat"
 
-#: usr/share/por-ai/core/storage.py:209
+#: usr/share/por-ai/core/storage.py:280
 msgid "O arquivo não é um JSON válido."
 msgstr "The file is not valid JSON."
 
-#: usr/share/por-ai/core/storage.py:214
+#: usr/share/por-ai/core/storage.py:285
 msgid "O arquivo não contém uma conversa do POR.ai."
 msgstr "The file does not contain a POR.ai chat."
 
-#: usr/share/por-ai/core/storage.py:220
+#: usr/share/por-ai/core/storage.py:291
 msgid "A conversa importada não tem mensagens."
 msgstr "The imported chat has no messages."
 
-#: usr/share/por-ai/core/storage.py:229
+#: usr/share/por-ai/core/storage.py:300
 msgid "Conversa importada"
 msgstr "Imported chat"
 
@@ -367,9 +808,9 @@ msgid ""
 "name=org.freedesktop.Flatpak). Baixe o arquivo .flatpak na página de "
 "releases e instale manualmente."
 msgstr ""
-"This Flatpak is not allowed to install updates (missing --talk-"
-"name=org.freedesktop.Flatpak). Download the .flatpak file from the releases "
-"page and install it manually."
+"This Flatpak is not allowed to install updates (missing --talk-name=org."
+"freedesktop.Flatpak). Download the .flatpak file from the releases page and "
+"install it manually."
 
 #: usr/share/por-ai/core/updater.py:405
 msgid "O sistema não autorizou a instalação. Instale manualmente com:"
@@ -417,8 +858,8 @@ msgstr "Installer returned code {code}."
 
 #: usr/share/por-ai/core/updater.py:554
 msgid ""
-"Não foi possível instalar automaticamente (sem pkexec nem terminal). Instale"
-" manualmente com:"
+"Não foi possível instalar automaticamente (sem pkexec nem terminal). Instale "
+"manualmente com:"
 msgstr ""
 "Could not install automatically (no pkexec or terminal). Install manually "
 "with:"
@@ -432,13 +873,54 @@ msgstr "Installation finished."
 msgid "Nenhum pacote encontrado para este sistema ({suffix})."
 msgstr "No package found for this system ({suffix})."
 
-#: usr/share/por-ai/main.py:217
+#: usr/share/por-ai/main.py:239
 msgid "Mostrar / Ocultar"
 msgstr "Show / Hide"
 
-#: usr/share/por-ai/main.py:219
+#: usr/share/por-ai/main.py:241
 msgid "Sair"
 msgstr "Quit"
+
+#: usr/share/por-ai/ui/code_viewer.py:50
+msgid "Código"
+msgstr "Code"
+
+#: usr/share/por-ai/ui/code_viewer.py:53 usr/share/por-ai/ui/markup.py:189
+#, python-brace-format
+msgid "{n} linha"
+msgid_plural "{n} linhas"
+msgstr[0] "{n} line"
+msgstr[1] "{n} lines"
+
+#: usr/share/por-ai/ui/code_viewer.py:60
+msgid "Código completo"
+msgstr "Full code"
+
+#: usr/share/por-ai/ui/code_viewer.py:63
+msgid "Copiar código"
+msgstr "Copy code"
+
+#: usr/share/por-ai/ui/code_viewer.py:68
+msgid "Salvar como arquivo…"
+msgstr "Save as file…"
+
+#: usr/share/por-ai/ui/code_viewer.py:156
+msgid "Código copiado."
+msgstr "Code copied."
+
+#: usr/share/por-ai/ui/code_viewer.py:160
+msgid "Salvar código"
+msgstr "Save code"
+
+#: usr/share/por-ai/ui/code_viewer.py:178
+#, python-brace-format
+msgid "Não foi possível salvar: {error}"
+msgstr "Could not save: {error}"
+
+#: usr/share/por-ai/ui/code_viewer.py:180
+#, python-brace-format
+msgid "Salvo em {name}"
+msgstr "Saved to {name}"
 
 #: usr/share/por-ai/ui/color_schemes.py:179
 msgid "Lava Blue (Claro)"
@@ -452,364 +934,92 @@ msgstr "Pink TT (Light)"
 msgid "Padrão do sistema"
 msgstr "System default"
 
-#: usr/share/por-ai/ui/message_row.py:60
+#: usr/share/por-ai/ui/markup.py:188
+msgid "Ver código completo"
+msgstr "View full code"
+
+#: usr/share/por-ai/ui/message_row.py:74
 msgid "Assistente"
 msgstr "Assistant"
 
-#: usr/share/por-ai/ui/message_row.py:71
-#: usr/share/por-ai/ui/message_row.py:367
+#: usr/share/por-ai/ui/message_row.py:85 usr/share/por-ai/ui/message_row.py:664
 msgid "Copiar resposta"
 msgstr "Copy response"
 
-#: usr/share/por-ai/ui/message_row.py:80
+#: usr/share/por-ai/ui/message_row.py:94
 msgid "Você"
 msgstr "You"
 
-#: usr/share/por-ai/ui/message_row.py:180
+#: usr/share/por-ai/ui/message_row.py:210
 msgid "Fontes"
 msgstr "Sources"
 
-#: usr/share/por-ai/ui/message_row.py:362
+#: usr/share/por-ai/ui/message_row.py:462
+msgid "Abrir"
+msgstr "Open"
+
+#: usr/share/por-ai/ui/message_row.py:464
+msgid "Abrir arquivo"
+msgstr "Open file"
+
+#: usr/share/por-ai/ui/message_row.py:471
+msgid "Abrir na pasta"
+msgstr "Show in folder"
+
+#: usr/share/por-ai/ui/message_row.py:475
+msgid "Mostra o arquivo selecionado no gerenciador de arquivos"
+msgstr "Shows the file selected in the file manager"
+
+#: usr/share/por-ai/ui/message_row.py:485
+#, python-brace-format
+msgid "O arquivo não existe mais: {path}"
+msgstr "The file no longer exists: {path}"
+
+#: usr/share/por-ai/ui/message_row.py:517
+#, python-brace-format
+msgid "Arquivo não encontrado: {name}"
+msgstr "File not found: {name}"
+
+#: usr/share/por-ai/ui/message_row.py:618
+#, python-brace-format
+msgid "Não foi possível abrir a pasta {path}"
+msgstr "Could not open the folder {path}"
+
+#: usr/share/por-ai/ui/message_row.py:659
 msgid "Copiado!"
 msgstr "Copied!"
 
-#: usr/share/por-ai/ui/message_row.py:385
+#: usr/share/por-ai/ui/message_row.py:682
 #, python-brace-format
 msgid "{n} token"
 msgid_plural "{n} tokens"
 msgstr[0] "{n} token"
 msgstr[1] "{n} tokens"
 
-#: usr/share/por-ai/ui/message_row.py:387
+#: usr/share/por-ai/ui/message_row.py:684
 #, python-brace-format
 msgid "{n} em cache"
 msgstr "{n} cached"
 
-#: usr/share/por-ai/ui/message_row.py:392
+#: usr/share/por-ai/ui/message_row.py:689
 #, python-brace-format
 msgid "{n} pesquisa na web"
 msgid_plural "{n} pesquisas na web"
 msgstr[0] "{n} web search"
 msgstr[1] "{n} web searches"
 
-#: usr/share/por-ai/ui/preferences.py:28
-msgid "Automático"
-msgstr "Automatic"
-
-#: usr/share/por-ai/ui/preferences.py:29
-msgid ""
-"Cada modelo usa o próprio padrão — o mais parecido com o chat no navegador."
-msgstr ""
-"Each model uses its own default — the closest to the chat in the browser."
-
-#: usr/share/por-ai/ui/preferences.py:30
-msgid "Desligado"
-msgstr "Off"
-
-#: usr/share/por-ai/ui/preferences.py:31
-msgid ""
-"Responde sem pensar antes. Mais rápido; pode errar mais em tarefas "
-"complexas. Em modelos que sempre pensam, usa o nível mais leve."
-msgstr ""
-"Answers without thinking first. Faster; may make more mistakes on complex "
-"tasks. On models that always think, uses the lightest level."
-
-#: usr/share/por-ai/ui/preferences.py:33
-msgid "Mínimo"
-msgstr "Minimal"
-
-#: usr/share/por-ai/ui/preferences.py:33
-msgid "Pensa o mínimo possível antes de responder."
-msgstr "Thinks as little as possible before answering."
-
-#: usr/share/por-ai/ui/preferences.py:34
-msgid "Baixo"
-msgstr "Low"
-
-#: usr/share/por-ai/ui/preferences.py:34
-msgid "Pensa pouco: bom equilíbrio entre rapidez e qualidade."
-msgstr "Thinks a little: a good balance between speed and quality."
-
-#: usr/share/por-ai/ui/preferences.py:35
-msgid "Médio"
-msgstr "Medium"
-
-#: usr/share/por-ai/ui/preferences.py:35
-msgid "Pensa moderadamente antes de responder."
-msgstr "Thinks moderately before answering."
-
-#: usr/share/por-ai/ui/preferences.py:36
-msgid "Alto"
-msgstr "High"
-
-#: usr/share/por-ai/ui/preferences.py:37
-msgid ""
-"Pensa bastante: melhor para problemas difíceis, mas bem mais lento e caro."
-msgstr ""
-"Thinks a lot: better for hard problems, but much slower and more expensive."
-
-#: usr/share/por-ai/ui/preferences.py:41
-msgid "Padrão"
-msgstr "Default"
-
-#: usr/share/por-ai/ui/preferences.py:42
-msgid "Deixa o OpenRouter escolher, priorizando os provedores mais baratos."
-msgstr "Lets OpenRouter choose, prioritizing the cheapest providers."
-
-#: usr/share/por-ai/ui/preferences.py:43
-msgid "Velocidade"
-msgstr "Speed"
-
-#: usr/share/por-ai/ui/preferences.py:44
-msgid "Prioriza o provedor que gera mais tokens por segundo."
-msgstr "Prioritizes the provider that generates the most tokens per second."
-
-#: usr/share/por-ai/ui/preferences.py:45
-msgid "Latência"
-msgstr "Latency"
-
-#: usr/share/por-ai/ui/preferences.py:46
-msgid "Prioriza o provedor que começa a responder mais rápido."
-msgstr "Prioritizes the provider that starts answering fastest."
-
-#: usr/share/por-ai/ui/preferences.py:47
-msgid "Preço"
-msgstr "Price"
-
-#: usr/share/por-ai/ui/preferences.py:48
-msgid "Sempre o provedor mais barato, sem balanceamento."
-msgstr "Always the cheapest provider, with no load balancing."
-
-#: usr/share/por-ai/ui/preferences.py:53 usr/share/por-ai/ui/window.py:2569
-msgid "Todos"
-msgstr "All"
-
-#: usr/share/por-ai/ui/preferences.py:54
-msgid ""
-"Qualquer provedor, inclusive os que retêm e treinam com os prompts (a "
-"política da sua conta no site do OpenRouter continua valendo)."
-msgstr ""
-"Any provider, including those that retain and train on prompts (your account"
-" policy on the OpenRouter website still applies)."
-
-#: usr/share/por-ai/ui/preferences.py:56 usr/share/por-ai/ui/window.py:2570
-msgid "Sem treino"
-msgstr "No training"
-
-#: usr/share/por-ai/ui/preferences.py:57
-msgid ""
-"Só provedores que não treinam com os seus prompts. Alguns ainda podem retê-"
-"los por um tempo (escudos amarelo e verde no site). A lista de modelos não "
-"muda; um modelo sem provedor compatível avisa no envio."
-msgstr ""
-"Only providers that do not train on your prompts. Some may still retain them"
-" for a while (yellow and green shields on the website). The model list does "
-"not change; a model with no compatible provider warns you when sending."
-
-#: usr/share/por-ai/ui/preferences.py:60 usr/share/por-ai/ui/window.py:2571
-msgid "Retenção zero"
-msgstr "Zero retention"
-
-#: usr/share/por-ai/ui/preferences.py:61
-msgid ""
-"Só provedores que não retêm nem treinam com os seus prompts (escudo verde no"
-" site). A lista de modelos passa a mostrar só os compatíveis."
-msgstr ""
-"Only providers that neither retain nor train on your prompts (green shield "
-"on the website). The model list then shows only compatible models."
-
-#: usr/share/por-ai/ui/preferences.py:77 usr/share/por-ai/ui/window.py:318
-msgid "Preferências"
-msgstr "Preferences"
-
-#: usr/share/por-ai/ui/preferences.py:103
-#: usr/share/por-ai/ui/preferences.py:207
-msgid "Conexão"
-msgstr "Connection"
-
-#: usr/share/por-ai/ui/preferences.py:105
+#: usr/share/por-ai/ui/preferences.py:93
 msgid ""
 "Sua chave fica salva localmente em ~/.config/por-ai/config.json (permissão "
 "0600). O conteúdo das conversas é enviado ao provedor do modelo escolhido "
 "através do OpenRouter. Opcional se você usar só a Maritaca."
 msgstr ""
-"Your key is saved locally in ~/.config/por-ai/config.json (permission 0600)."
-" The content of your chats is sent to the provider of the chosen "
-"model through OpenRouter. Optional if you only use Maritaca."
-
-#: usr/share/por-ai/ui/preferences.py:112
-#: usr/share/por-ai/ui/preferences.py:217
-msgid "Chave da API"
-msgstr "API key"
-
-#: usr/share/por-ai/ui/preferences.py:117
-msgid "Nome do app (X-Title)"
-msgstr "App name (X-Title)"
-
-#: usr/share/por-ai/ui/preferences.py:130
-#: usr/share/por-ai/ui/preferences.py:221
-msgid "Confirmar"
-msgstr "Confirm"
-
-#: usr/share/por-ai/ui/preferences.py:135
-#: usr/share/por-ai/ui/preferences.py:226
-msgid "Salvar e fechar as preferências"
-msgstr "Save and close preferences"
-
-#: usr/share/por-ai/ui/preferences.py:146
-msgid "Privacidade"
-msgstr "Privacy"
-
-#: usr/share/por-ai/ui/preferences.py:148
-msgid ""
-"Filtra para quais provedores o OpenRouter pode enviar suas mensagens. A "
-"pesquisa na web usa um serviço de busca à parte, que não passa por este "
-"filtro."
-msgstr ""
-"Filters which providers OpenRouter may send your messages to. Web search "
-"uses a separate search service that does not go through this filter."
-
-#: usr/share/por-ai/ui/preferences.py:153
-msgid "Provedores permitidos"
-msgstr "Allowed providers"
-
-#: usr/share/por-ai/ui/preferences.py:161
-msgid "Modelos favoritos"
-msgstr "Favorite models"
-
-#: usr/share/por-ai/ui/preferences.py:163
-msgid ""
-"Um ID por linha (ex.: anthropic/claude-3.5-sonnet). Esses aparecem no "
-"seletor da janela. Use o menu ▸ Atualizar modelos para puxar o catálogo "
-"completo do OpenRouter."
-msgstr ""
-"One ID per line (e.g. anthropic/claude-3.5-sonnet). These appear in the "
-"window's selector. Use menu ▸ Update models to fetch the full OpenRouter "
-"catalog."
-
-#: usr/share/por-ai/ui/preferences.py:183
-msgid "Atualizar modelos automaticamente"
-msgstr "Update models automatically"
-
-#: usr/share/por-ai/ui/preferences.py:185
-msgid ""
-"Puxa o catálogo do OpenRouter ao abrir o app, no máximo uma vez a cada 24 "
-"horas. Substitui a lista abaixo, como o item do menu."
-msgstr ""
-"Fetches the OpenRouter catalog when the app opens, at most once every 24 "
-"hours. Replaces the list below, like the menu item."
-
-#: usr/share/por-ai/ui/preferences.py:209
-msgid ""
-"Chave da API da Maritaca AI (modelos Sabiá), criada em "
-"plataforma.maritaca.ai. Fica salva no mesmo arquivo local da chave do "
-"OpenRouter. As conversas com os modelos maritaca/… vão direto para a "
-"Maritaca, sem passar pelo OpenRouter. Opcional se você usar só o OpenRouter."
-msgstr ""
-"Maritaca AI API key (Sabiá models), created at plataforma.maritaca.ai. It is"
-" saved in the same local file as the OpenRouter key. chats with "
-"maritaca/… models go straight to Maritaca, without going through OpenRouter."
-" Optional if you only use OpenRouter."
-
-#: usr/share/por-ai/ui/preferences.py:237
-msgid "Modelos"
-msgstr "Models"
-
-#: usr/share/por-ai/ui/preferences.py:239
-msgid ""
-"Um ID por linha (ex.: sabia-4). O prefixo maritaca/ é acrescentado sozinho. "
-"Aparecem no seletor quando há chave da Maritaca. O menu ▸ Atualizar modelos "
-"também atualiza esta lista."
-msgstr ""
-"One ID per line (e.g. sabia-4). The maritaca/ prefix is added automatically."
-" They appear in the selector when there is a Maritaca key. Menu ▸ Update "
-"models also updates this list."
-
-#: usr/share/por-ai/ui/preferences.py:264
-msgid ""
-"Nos modelos da Maritaca não há pesquisa na web, filtro de privacidade, "
-"prioridade do provedor nem controle do esforço de raciocínio: esses recursos"
-" são do OpenRouter."
-msgstr ""
-"Maritaca models have no web search, privacy filter, provider priority or "
-"reasoning effort control: those features belong to OpenRouter."
-
-#: usr/share/por-ai/ui/preferences.py:307
-msgid "Comportamento"
-msgstr "Behavior"
-
-#: usr/share/por-ai/ui/preferences.py:311
-msgid "Geração"
-msgstr "Generation"
-
-#: usr/share/por-ai/ui/preferences.py:314
-msgid "Streaming"
-msgstr "Streaming"
-
-#: usr/share/por-ai/ui/preferences.py:315
-msgid "Mostrar a resposta sendo escrita em tempo real"
-msgstr "Show the response as it is being written"
-
-#: usr/share/por-ai/ui/preferences.py:320
-msgid "Ícone na bandeja do sistema"
-msgstr "System tray icon"
-
-#: usr/share/por-ai/ui/preferences.py:322
-msgid ""
-"Mantém o app acessível pela área de notificação. No GNOME, requer a extensão"
-" “AppIndicator and KStatusNotifierItem Support”."
-msgstr ""
-"Keeps the app reachable from the notification area. On GNOME, requires the "
-"“AppIndicator and KStatusNotifierItem Support” extension."
-
-#: usr/share/por-ai/ui/preferences.py:333
-msgid "Temperatura"
-msgstr "Temperature"
-
-#: usr/share/por-ai/ui/preferences.py:334
-msgid "0 = determinístico, 2 = muito criativo"
-msgstr "0 = deterministic, 2 = very creative"
-
-#: usr/share/por-ai/ui/preferences.py:359
-msgid "Prompt de sistema"
-msgstr "System prompt"
-
-#: usr/share/por-ai/ui/preferences.py:361
-msgid "Instrução enviada no início de toda conversa."
-msgstr "Instruction sent at the start of every chat."
-
-#: usr/share/por-ai/ui/preferences.py:375
-msgid "Restaurar padrão"
-msgstr "Restore default"
-
-#: usr/share/por-ai/ui/preferences.py:379
-msgid "Voltar ao prompt de sistema padrão do POR.ai"
-msgstr "Go back to POR.ai's default system prompt"
-
-#: usr/share/por-ai/ui/preferences.py:410
-msgid "Velocidade e raciocínio"
-msgstr "Speed and reasoning"
-
-#: usr/share/por-ai/ui/preferences.py:412
-msgid ""
-"Modelos que “pensam” antes de responder ficam mais lentos quanto maior o "
-"esforço. O tempo gasto em cada etapa aparece no chat. Estas duas opções "
-"valem só para os modelos do OpenRouter."
-msgstr ""
-"Models that “think” before answering get slower the higher the effort. The "
-"time spent on each step appears in the chat. These two options only apply to"
-" OpenRouter models."
-
-#: usr/share/por-ai/ui/preferences.py:418
-msgid "Esforço de raciocínio"
-msgstr "Reasoning effort"
-
-#: usr/share/por-ai/ui/preferences.py:425
-msgid "Prioridade do provedor"
-msgstr "Provider priority"
+"Your key is saved locally in ~/.config/por-ai/config.json (permission 0600). "
+"The content of your chats is sent to the provider of the chosen model "
+"through OpenRouter. Optional if you only use Maritaca."
 
 #: usr/share/por-ai/ui/theme_window.py:40
-#: usr/share/por-ai/ui/theme_window.py:50 usr/share/por-ai/ui/window.py:319
+#: usr/share/por-ai/ui/theme_window.py:50 usr/share/por-ai/ui/window.py:825
 msgid "Temas"
 msgstr "Themes"
 
@@ -819,8 +1029,7 @@ msgstr "Color scheme"
 
 #: usr/share/por-ai/ui/theme_window.py:56
 msgid "Escolha uma paleta para a interface. A mudança é aplicada na hora."
-msgstr ""
-"Choose a palette for the interface. The change is applied immediately."
+msgstr "Choose a palette for the interface. The change is applied immediately."
 
 #: usr/share/por-ai/ui/update_dialog.py:43
 msgid "Atualização disponível"
@@ -855,8 +1064,7 @@ msgstr "Downloading… {percent}%"
 
 #: usr/share/por-ai/ui/update_dialog.py:171
 msgid ""
-"POR.ai atualizado com sucesso! Reinicie o aplicativo para usar a nova "
-"versão."
+"POR.ai atualizado com sucesso! Reinicie o aplicativo para usar a nova versão."
 msgstr "POR.ai updated successfully! Restart the app to use the new version."
 
 #: usr/share/por-ai/ui/update_dialog.py:175
@@ -873,621 +1081,61 @@ msgstr "Update failed: {error}"
 msgid "Tentar de novo"
 msgstr "Try again"
 
-#: usr/share/por-ai/ui/window.py:286
-msgid "Mostrar/ocultar conversas"
-msgstr "Show/hide chats"
+#: usr/share/por-ai/ui/window.py:66
+msgid "Automático"
+msgstr "Automatic"
 
-#: usr/share/por-ai/ui/window.py:298 usr/share/por-ai/ui/window.py:986
-msgid "Selecionar modelo"
-msgstr "Select model"
-
-#: usr/share/por-ai/ui/window.py:308 usr/share/por-ai/ui/window.py:314
-#: usr/share/por-ai/ui/window.py:2002
-msgid "Nova conversa"
-msgstr "New chat"
-
-#: usr/share/por-ai/ui/window.py:315
-msgid "Exportar conversa…"
-msgstr "Export chat…"
-
-#: usr/share/por-ai/ui/window.py:316 usr/share/por-ai/ui/window.py:348
-msgid "Importar conversa…"
-msgstr "Import chat…"
-
-#: usr/share/por-ai/ui/window.py:317
-msgid "Atualizar modelos"
-msgstr "Update models"
-
-#: usr/share/por-ai/ui/window.py:320
-msgid "Sobre o POR.ai"
-msgstr "About POR.ai"
-
-#: usr/share/por-ai/ui/window.py:321
-msgid "Verificar atualizações"
-msgstr "Check for updates"
-
-#: usr/share/por-ai/ui/window.py:326
-msgid "Menu"
-msgstr "Menu"
-
-#: usr/share/por-ai/ui/window.py:341
-msgid "Buscar nesta conversa (Ctrl+F)"
-msgstr "Search this chat (Ctrl+F)"
-
-#: usr/share/por-ai/ui/window.py:347
-msgid "Exportar esta conversa…"
-msgstr "Export this chat…"
-
-#: usr/share/por-ai/ui/window.py:352
-msgid "Exportar ou importar conversa"
-msgstr "Export or import chat"
-
-#: usr/share/por-ai/ui/window.py:362
-msgid "Conversas"
-msgstr "chats"
-
-#: usr/share/por-ai/ui/window.py:368
-msgid "Buscar conversas"
-msgstr "Search chats"
-
-#: usr/share/por-ai/ui/window.py:380
-msgid "Buscar por nome da conversa…"
-msgstr "Search by chat name…"
-
-#: usr/share/por-ai/ui/window.py:486
-#, python-brace-format
-msgid "Anexar arquivos — até {max}"
-msgstr "Attach files — up to {max}"
-
-#: usr/share/por-ai/ui/window.py:570 usr/share/por-ai/ui/window.py:1503
-msgid "Enviar (Enter)"
-msgstr "Send (Enter)"
-
-#: usr/share/por-ai/ui/window.py:599
-msgid "A pesquisa na web só está disponível nos modelos do OpenRouter."
-msgstr "Web search is only available for OpenRouter models."
-
-#: usr/share/por-ai/ui/window.py:607
+#: usr/share/por-ai/ui/window.py:67
 msgid ""
-"Pesquisa na web LIGADA para a próxima mensagem (tem custo extra no "
-"OpenRouter). Clique para desligar."
+"Cada modelo usa o próprio padrão — o mais parecido com o chat no navegador."
 msgstr ""
-"Web search ON for the next message (extra cost on OpenRouter). Click to turn"
-" off."
+"Each model uses its own default — the closest to the chat in the browser."
 
-#: usr/share/por-ai/ui/window.py:614
+#: usr/share/por-ai/ui/window.py:68
+msgid "Desligado"
+msgstr "Off"
+
+#: usr/share/por-ai/ui/window.py:69
 msgid ""
-"Pesquisar na web nesta mensagem e mostrar as fontes (custo extra; desliga "
-"sozinho após o envio)"
+"Responde sem pensar antes. Mais rápido; pode errar mais em tarefas "
+"complexas. Em modelos que sempre pensam, usa o nível mais leve."
 msgstr ""
-"Search the web for this message and show the sources (extra cost; turns "
-"itself off after sending)"
+"Answers without thinking first. Faster; may make more mistakes on complex "
+"tasks. On models that always think, uses the lightest level."
 
-#: usr/share/por-ai/ui/window.py:830
+#: usr/share/por-ai/ui/window.py:71
+msgid "Mínimo"
+msgstr "Minimal"
+
+#: usr/share/por-ai/ui/window.py:71
+msgid "Pensa o mínimo possível antes de responder."
+msgstr "Thinks as little as possible before answering."
+
+#: usr/share/por-ai/ui/window.py:72
+msgid "Baixo"
+msgstr "Low"
+
+#: usr/share/por-ai/ui/window.py:72
+msgid "Pensa pouco: bom equilíbrio entre rapidez e qualidade."
+msgstr "Thinks a little: a good balance between speed and quality."
+
+#: usr/share/por-ai/ui/window.py:73
+msgid "Médio"
+msgstr "Medium"
+
+#: usr/share/por-ai/ui/window.py:73
+msgid "Pensa moderadamente antes de responder."
+msgstr "Thinks moderately before answering."
+
+#: usr/share/por-ai/ui/window.py:74
+msgid "Alto"
+msgstr "High"
+
+#: usr/share/por-ai/ui/window.py:75
 msgid ""
-"Chat privado com modelos do OpenRouter e da Maritaca.\n"
-"Digite uma mensagem ou anexe um arquivo para análise."
+"Pensa bastante: melhor para problemas difíceis, mas bem mais lento e caro."
 msgstr ""
-"Private chat with OpenRouter and Maritaca models.\n"
-"Type a message or attach a file for analysis."
-
-#: usr/share/por-ai/ui/window.py:848
-msgid ""
-"Note que há modelos pagos e gratuitos. Através do site do OpenRouter você "
-"pode adicionar saldo ou pesquisar por free para encontrar modelos que não "
-"geram custos."
-msgstr ""
-"Note that there are paid and free models. On the OpenRouter website you can "
-"add credit or search for the free word to find models that cost nothing."
-
-#: usr/share/por-ai/ui/window.py:888
-msgid "Buscar modelo…"
-msgstr "Search model…"
-
-#: usr/share/por-ai/ui/window.py:1063
-msgid "Configure a chave da API em Preferências."
-msgstr "Set up the API key in Preferences."
-
-#: usr/share/por-ai/ui/window.py:1151
-msgid "Pesquisando na web…"
-msgstr "Searching the web…"
-
-#: usr/share/por-ai/ui/window.py:1152
-msgid "Aguardando o modelo…"
-msgstr "Waiting for the model…"
-
-#: usr/share/por-ai/ui/window.py:1187
-msgid "Já existe uma resposta em andamento."
-msgstr "A response is already in progress."
-
-#: usr/share/por-ai/ui/window.py:1281
-msgid "Pensando…"
-msgstr "Thinking…"
-
-#: usr/share/por-ai/ui/window.py:1285
-#, python-brace-format
-msgid "Pensou por {seconds} s"
-msgstr "Thought for {seconds} s"
-
-#: usr/share/por-ai/ui/window.py:1286
-#, python-brace-format
-msgid "Pensando… ({seconds} s)"
-msgstr "Thinking… ({seconds} s)"
-
-#: usr/share/por-ai/ui/window.py:1294
-#, python-brace-format
-msgid "Conexão falhou, tentando de novo ({attempt}/{total}) em {delay}s…"
-msgstr "Connection failed, retrying ({attempt}/{total}) in {delay}s…"
-
-#: usr/share/por-ai/ui/window.py:1441
-msgid "(resposta vazia ou cancelada)"
-msgstr "(empty or cancelled response)"
-
-#: usr/share/por-ai/ui/window.py:1498
-msgid "Parar"
-msgstr "Stop"
-
-#: usr/share/por-ai/ui/window.py:1543
-msgid "Buscar nesta conversa…"
-msgstr "Search this chat…"
-
-#: usr/share/por-ai/ui/window.py:1567
-msgid "Anterior (Shift+Enter)"
-msgstr "Previous (Shift+Enter)"
-
-#: usr/share/por-ai/ui/window.py:1573
-msgid "Próxima (Enter)"
-msgstr "Next (Enter)"
-
-#: usr/share/por-ai/ui/window.py:1699
-msgid "Nenhum"
-msgstr "No results"
-
-#: usr/share/por-ai/ui/window.py:1735
-#, python-brace-format
-msgid "{current} de {total}"
-msgstr "{current} of {total}"
-
-#: usr/share/por-ai/ui/window.py:1784 usr/share/por-ai/ui/window.py:1837
-#, python-brace-format
-msgid "Máximo de {max} arquivos por mensagem."
-msgstr "Maximum of {max} files per message."
-
-#: usr/share/por-ai/ui/window.py:1831
-msgid "Só é possível anexar arquivos locais."
-msgstr "Only local files can be attached."
-
-#: usr/share/por-ai/ui/window.py:1841
-msgid "Anexar arquivos"
-msgstr "Attach files"
-
-#: usr/share/por-ai/ui/window.py:1891
-#, python-brace-format
-msgid "Limite de {max} arquivos atingido."
-msgstr "Limit of {max} files reached."
-
-#: usr/share/por-ai/ui/window.py:1893
-msgid "Nenhum arquivo suportado foi anexado."
-msgstr "No supported file was attached."
-
-#: usr/share/por-ai/ui/window.py:1943
-msgid "Remover anexo"
-msgstr "Remove attachment"
-
-#: usr/share/por-ai/ui/window.py:2091 usr/share/por-ai/ui/window.py:2225
-msgid "Renomear"
-msgstr "Rename"
-
-#: usr/share/por-ai/ui/window.py:2101
-msgid "Excluir"
-msgstr "Delete"
-
-#: usr/share/por-ai/ui/window.py:2122
-msgid "agora"
-msgstr "now"
-
-#: usr/share/por-ai/ui/window.py:2124
-#, python-brace-format
-msgid "há {n} min"
-msgstr "{n} min ago"
-
-#: usr/share/por-ai/ui/window.py:2126
-#, python-brace-format
-msgid "há {n} h"
-msgstr "{n} h ago"
-
-#: usr/share/por-ai/ui/window.py:2128
-msgid "ontem"
-msgstr "yesterday"
-
-#: usr/share/por-ai/ui/window.py:2131
-#, python-brace-format
-msgid "há {n} dia"
-msgid_plural "há {n} dias"
-msgstr[0] "{n} day ago"
-msgstr[1] "{n} days ago"
-
-#. TRANSLATORS: formato de data do strftime (ex.: %m/%d/%Y em inglês).
-#: usr/share/por-ai/ui/window.py:2133
-msgid "%d/%m/%Y"
-msgstr "%m/%d/%Y"
-
-#: usr/share/por-ai/ui/window.py:2146
-msgid "Não foi possível abrir a conversa."
-msgstr "Could not open the chat."
-
-#: usr/share/por-ai/ui/window.py:2222
-msgid "Renomear conversa"
-msgstr "Rename chat"
-
-#: usr/share/por-ai/ui/window.py:2223
-msgid "Digite o novo nome:"
-msgstr "Type the new name:"
-
-#: usr/share/por-ai/ui/window.py:2224
-msgid "Cancelar"
-msgstr "Cancel"
-
-#: usr/share/por-ai/ui/window.py:2270
-msgid "Conversas do POR.ai (JSON)"
-msgstr "POR.ai chats (JSON)"
-
-#: usr/share/por-ai/ui/window.py:2275
-msgid "Todos os arquivos"
-msgstr "All files"
-
-#: usr/share/por-ai/ui/window.py:2289
-msgid "Abra uma conversa para exportar."
-msgstr "Open a chat to export."
-
-#: usr/share/por-ai/ui/window.py:2297
-msgid "Exportar conversa"
-msgstr "Export chat"
-
-#: usr/share/por-ai/ui/window.py:2315
-msgid "Não foi possível salvar nesse local."
-msgstr "Could not save to that location."
-
-#: usr/share/por-ai/ui/window.py:2321
-msgid "Falha ao exportar a conversa."
-msgstr "Failed to export the chat."
-
-#: usr/share/por-ai/ui/window.py:2324
-#, python-brace-format
-msgid "Conversa exportada para {name}."
-msgstr "chat exported to {name}."
-
-#: usr/share/por-ai/ui/window.py:2329
-msgid "Importar conversa"
-msgstr "Import chat"
-
-#: usr/share/por-ai/ui/window.py:2342
-msgid "Não foi possível abrir esse arquivo."
-msgstr "Could not open that file."
-
-#: usr/share/por-ai/ui/window.py:2351
-msgid "Não foi possível ler o arquivo."
-msgstr "Could not read the file."
-
-#: usr/share/por-ai/ui/window.py:2359
-msgid "Conversa importada."
-msgstr "chat imported."
-
-#: usr/share/por-ai/ui/window.py:2363
-msgid "Configure a chave da API para buscar modelos."
-msgstr "Set up the API key to fetch models."
-
-#: usr/share/por-ai/ui/window.py:2366
-msgid "O catálogo de modelos já está sendo atualizado…"
-msgstr "The model catalog is already being updated…"
-
-#: usr/share/por-ai/ui/window.py:2368
-msgid "Buscando catálogo de modelos…"
-msgstr "Fetching model catalog…"
-
-#: usr/share/por-ai/ui/window.py:2412
-msgid ""
-"Nenhum modelo com retenção zero disponível. A lista anterior foi mantida."
-msgstr "No zero retention model available. The previous list was kept."
-
-#: usr/share/por-ai/ui/window.py:2416
-msgid "Nenhum modelo retornado."
-msgstr "No models returned."
-
-#: usr/share/por-ai/ui/window.py:2434
-#, python-brace-format
-msgid "Catálogo atualizado automaticamente: {n} modelo com retenção zero."
-msgid_plural ""
-"Catálogo atualizado automaticamente: {n} modelos com retenção zero."
-msgstr[0] "Catalog updated automatically: {n} zero retention model."
-msgstr[1] "Catalog updated automatically: {n} zero retention models."
-
-#: usr/share/por-ai/ui/window.py:2439
-#, python-brace-format
-msgid "Catálogo atualizado automaticamente: {n} modelo."
-msgid_plural "Catálogo atualizado automaticamente: {n} modelos."
-msgstr[0] "Catalog updated automatically: {n} model."
-msgstr[1] "Catalog updated automatically: {n} models."
-
-#: usr/share/por-ai/ui/window.py:2443
-#, python-brace-format
-msgid "{n} modelo disponível com retenção zero."
-msgid_plural "{n} modelos disponíveis com retenção zero."
-msgstr[0] "{n} zero retention model available."
-msgstr[1] "{n} zero retention models available."
-
-#: usr/share/por-ai/ui/window.py:2446
-#, python-brace-format
-msgid "{n} modelo disponível."
-msgid_plural "{n} modelos disponíveis."
-msgstr[0] "{n} model available."
-msgstr[1] "{n} models available."
-
-#: usr/share/por-ai/ui/window.py:2467
-msgid "Verificação de atualizações não disponível."
-msgstr "Update check not available."
-
-#: usr/share/por-ai/ui/window.py:2469
-msgid "Verificando atualizações…"
-msgstr "Checking for updates…"
-
-#: usr/share/por-ai/ui/window.py:2475
-msgid "O POR.ai já está na versão mais recente."
-msgstr "POR.ai is already up to date."
-
-#: usr/share/por-ai/ui/window.py:2478
-#, python-brace-format
-msgid "Não foi possível verificar atualizações: {error}"
-msgstr "Could not check for updates: {error}"
-
-#: usr/share/por-ai/ui/window.py:2564
-msgid "Antes: quem pode receber suas mensagens?"
-msgstr "First: who can receive your messages?"
-
-#: usr/share/por-ai/ui/window.py:2565
-msgid ""
-"Com Retenção zero, só aparecem modelos com provedores que não guardam nem "
-"treinam com elas. Você pode mudar isso depois em Preferências ▸ OpenRouter ▸"
-" Privacidade."
-msgstr ""
-"With Zero retention, only models whose providers neither keep nor train on "
-"them are shown. You can change this later in Preferences ▸ OpenRouter ▸ "
-"Privacy."
-
-#: usr/share/por-ai/ui/window.py:2586
-msgid "Próximo passo: carregar os modelos"
-msgstr "Next step: load the models"
-
-#: usr/share/por-ai/ui/window.py:2587
-msgid ""
-"Clique em Atualizar agora. Depois, você pode atualizar por este menu quando "
-"quiser, ou deixar automático: o app atualiza ao abrir, no máximo uma vez por"
-" dia."
-msgstr ""
-"Click Update now. Later, you can update from this menu whenever you want, or"
-" leave it automatic: the app updates when it opens, at most once a day."
-
-#: usr/share/por-ai/ui/window.py:2591
-msgid "Deixar automático"
-msgstr "Leave automatic"
-
-#: usr/share/por-ai/ui/window.py:2592
-msgid "Atualizar agora"
-msgstr "Update now"
-
-#: usr/share/por-ai/ui/window.py:2627
-msgid "Deixe o POR.ai do seu jeito"
-msgstr "Make POR.ai your own"
-
-#: usr/share/por-ai/ui/window.py:2628
-msgid ""
-"Neste menu, em Preferências, você configura o comportamento da IA. Em Temas,"
-" altera as cores da interface."
-msgstr ""
-"In this menu, Preferences sets how the AI behaves. Themes changes the "
-"interface colors."
-
-#: usr/share/por-ai/ui/window.py:2630
-msgid "Próximo"
-msgstr "Next"
-
-#: usr/share/por-ai/ui/window.py:2643
-msgid "Escolha o modelo"
-msgstr "Choose the model"
-
-#: usr/share/por-ai/ui/window.py:2644
-msgid "Clique aqui para escolher o modelo desejado."
-msgstr "Click here to choose the model you want."
-
-#: usr/share/por-ai/ui/window.py:2645
-msgid "Entendi"
-msgstr "Got it"
-
-#: usr/share/por-ai/ui/window.py:2759
-msgid "Configure sua chave da API do OpenRouter ou da Maritaca para começar."
-msgstr "Set up your OpenRouter or Maritaca API key to get started."
-
-#: usr/share/por-ai/ui/window.py:2784
-msgid "Narayan L. Silva - feito com Claude Sonnet"
-msgstr "Narayan L. Silva - made with Claude Sonnet"
-
-#: usr/share/por-ai/ui/window.py:2786
-msgid ""
-"Personal Own Router AI — um chat com modelos do OpenRouter e da Maritaca, "
-"rodando localmente para manter o controle dos seus arquivos."
-msgstr ""
-"Personal Own Router AI — a chat with OpenRouter and Maritaca models, running"
-" locally so you stay in control of your files."
-
-#: usr/share/por-ai/ui/preferences.py:401
-msgid ""
-"Vale só para os modelos do OpenRouter. O esforço de raciocínio fica no "
-"botão 💭, ao lado do campo de mensagem, e é guardado em cada conversa."
-msgstr ""
-"Applies only to OpenRouter models. The reasoning effort is in the 💭 "
-"button, next to the message field, and is saved in each chat."
-
-#: usr/share/por-ai/ui/window.py:719
-msgid ""
-"Guardado nesta conversa. Conversas novas começam com o último nível "
-"escolhido."
-msgstr ""
-"Saved in this chat. New chats start with the last level "
-"chosen."
-
-#: usr/share/por-ai/ui/window.py:816
-msgid "Na API da Maritaca, só o S5 permite ajustar o raciocínio."
-msgstr "On the Maritaca API, only S5 allows adjusting the reasoning."
-
-#: usr/share/por-ai/ui/window.py:817
-msgid "Modelos de geração de imagem não usam esforço de raciocínio."
-msgstr "Image generation models don't use reasoning effort."
-
-#: usr/share/por-ai/ui/window.py:820
-msgid "Este modelo não permite ajustar o raciocínio."
-msgstr "This model doesn't allow adjusting its reasoning."
-
-#: usr/share/por-ai/ui/window.py:826
-msgid "Esforço de raciocínio nesta conversa: {level}. {description}"
-msgstr "Reasoning effort in this chat: {level}. {description}"
-
-#: usr/share/por-ai/ui/window.py:834
-msgid "O S5 pensa sem mostrar o raciocínio, só a resposta."
-msgstr "S5 thinks without showing its reasoning, only the answer."
-
-#: usr/share/por-ai/ui/preferences.py:251
-msgid ""
-"Nos modelos da Maritaca não há pesquisa na web, filtro de privacidade nem "
-"prioridade do provedor: esses recursos são do OpenRouter. O esforço de "
-"raciocínio (botão 💭) funciona no S5."
-msgstr ""
-"Maritaca models have no web search, privacy filter or provider priority: "
-"those features belong to OpenRouter. Reasoning effort (💭 button) works on S5."
-
-#: usr/share/por-ai/core/assistant.py:1421
-#, python-brace-format
-msgid "Baixar apresentação (.{ext})"
-msgstr "Download presentation (.{ext})"
-
-#: usr/share/por-ai/core/assistant.py:1063
-msgid "Instale python3-odfpy para anexar arquivos ODP."
-msgstr "Install python3-odfpy to attach ODP files."
-
-#: usr/share/por-ai/core/assistant.py:1065
-msgid ""
-"Arquivos .pptx não são suportados. Salve como .odp no LibreOffice Impress e "
-"anexe de novo."
-msgstr ""
-".pptx files are not supported. Save as .odp in LibreOffice Impress and attach "
-"it again."
-
-#: usr/share/por-ai/core/assistant.py:1620
-msgid "Instale python3-odfpy para ler arquivos ODP."
-msgstr "Install python3-odfpy to read ODP files."
-
-#: usr/share/por-ai/core/assistant.py:1647
-#, python-brace-format
-msgid "Erro ao ler ODP: {error}"
-msgstr "Error reading ODP: {error}"
-
-#: usr/share/por-ai/core/assistant.py:1649
-msgid "A apresentação está vazia."
-msgstr "The presentation is empty."
-
-#: usr/share/por-ai/core/assistant.py:897
-msgid ""
-"A resposta foi cortada pelo limite de tokens do modelo antes de terminar. Se "
-"era um arquivo, planilha ou apresentação, peça uma versão mais curta, aumente "
-"o limite em Preferências ou use outro modelo."
-msgstr ""
-"The response was cut off by the model's token limit before it finished. If it "
-"was a file, spreadsheet or presentation, ask for a shorter version, raise the "
-"limit in Preferences or use another model."
-
-#: usr/share/por-ai/core/slide_gen.py:336
-msgid "Apresentação"
-msgstr "Presentation"
-
-#: usr/share/por-ai/core/slide_gen.py:678
-msgid "(cont.)"
-msgstr "(cont.)"
-
-#: usr/share/por-ai/core/slide_gen.py:771
-msgid "Sim"
-msgstr "Yes"
-
-#: usr/share/por-ai/core/slide_gen.py:771
-msgid "Não"
-msgstr "No"
-
-#: usr/share/por-ai/core/file_gen.py:273
-#, python-brace-format
-msgid ""
-"A linha {line} de {name} parece um trecho omitido pelo modelo (\"...\", "
-"\"resto do código\"). Confira antes de usar ou peça o arquivo completo de "
-"novo."
-msgstr ""
-"Line {line} of {name} looks like a section the model left out (\"...\", "
-"\"rest of the code\"). Check it before using it or ask for the complete file "
-"again."
-
-#: usr/share/por-ai/core/file_gen.py:306
-#, python-brace-format
-msgid "gerando {name}…"
-msgstr "generating {name}…"
-
-#: usr/share/por-ai/core/file_gen.py:306
-#, python-brace-format
-msgid "salvando {name}…"
-msgstr "saving {name}…"
-
-#: usr/share/por-ai/core/file_gen.py:311
-msgid "apresentação"
-msgstr "presentation"
-
-#: usr/share/por-ai/core/file_gen.py:311
-msgid "planilha"
-msgstr "spreadsheet"
-
-#: usr/share/por-ai/core/file_gen.py:312
-#, python-brace-format
-msgid "gerando {kind}…"
-msgstr "generating {kind}…"
-
-#: usr/share/por-ai/core/file_gen.py:267
-#, python-brace-format
-msgid "Baixar {name} ({lines} linha)"
-msgid_plural "Baixar {name} ({lines} linhas)"
-msgstr[0] "Download {name} ({lines} line)"
-msgstr[1] "Download {name} ({lines} lines)"
-
-#: usr/share/por-ai/core/file_gen.py:308
-#, python-brace-format
-msgid "({lines} linha)"
-msgid_plural "({lines} linhas)"
-msgstr[0] "({lines} line)"
-msgstr[1] "({lines} lines)"
-
-#: usr/share/por-ai/ui/window.py
-msgid "Economia"
-msgstr "Saver"
-
-#: usr/share/por-ai/ui/window.py
-msgid "Economia de tokens LIGADA nesta conversa: anexos e planilhas antigos são omitidos do histórico enviado ao modelo. Clique para desligar."
-msgstr "Token saver ON for this chat: old attachments and spreadsheets are omitted from the history sent to the model. Click to turn off."
-
-#: usr/share/por-ai/ui/window.py
-msgid "Economizar tokens nesta conversa: omite anexos e planilhas antigos do histórico (o modelo pode não lembrar deles)"
-msgstr "Save tokens in this chat: omits old attachments and spreadsheets from the history (the model may not remember them)"
-
-#: usr/share/por-ai/ui/preferences.py:401
-msgid ""
-"Vale só para os modelos que suportam essa função. O esforço de raciocínio "
-"fica no botão 💭, ao lado do campo de mensagem, e é guardado em cada "
-"conversa."
-msgstr ""
-"Applies only to models that support this feature. The reasoning effort is in "
-"the 💭 button, next to the message field, and is saved in each chat."
+"Thinks a lot: better for hard problems, but much slower and more expensive."
 
 #: usr/share/por-ai/ui/window.py:143
 msgid "Resumo acadêmico"
@@ -1605,29 +1253,487 @@ msgstr ""
 "Shell: \n"
 "What I need: "
 
-#: usr/share/por-ai/ui/window.py:741
+#: usr/share/por-ai/ui/window.py:782
+msgid "Mostrar/ocultar conversas"
+msgstr "Show/hide chats"
+
+#: usr/share/por-ai/ui/window.py:794 usr/share/por-ai/ui/window.py:1956
+msgid "Selecionar modelo"
+msgstr "Select model"
+
+#: usr/share/por-ai/ui/window.py:820 usr/share/por-ai/ui/window.py:886
+#: usr/share/por-ai/ui/window.py:888 usr/share/por-ai/ui/window.py:3021
+msgid "Nova conversa"
+msgstr "New chat"
+
+#: usr/share/por-ai/ui/window.py:821 usr/share/por-ai/ui/window.py:3132
+msgid "Exportar conversa…"
+msgstr "Export chat…"
+
+#: usr/share/por-ai/ui/window.py:822
+msgid "Importar conversa…"
+msgstr "Import chat…"
+
+#: usr/share/por-ai/ui/window.py:823
+msgid "Atualizar modelos"
+msgstr "Update models"
+
+#: usr/share/por-ai/ui/window.py:826
+msgid "Sobre o POR.ai"
+msgstr "About POR.ai"
+
+#: usr/share/por-ai/ui/window.py:827
+msgid "Verificar atualizações"
+msgstr "Check for updates"
+
+#: usr/share/por-ai/ui/window.py:832
+msgid "Menu"
+msgstr "Menu"
+
+#: usr/share/por-ai/ui/window.py:847
+msgid "Buscar nesta conversa (Ctrl+F)"
+msgstr "Search this chat (Ctrl+F)"
+
+#: usr/share/por-ai/ui/window.py:907
+msgid "Buscar conversas"
+msgstr "Search chats"
+
+#: usr/share/por-ai/ui/window.py:945 usr/share/por-ai/ui/window.py:3495
+msgid "Importar conversa"
+msgstr "Import chat"
+
+#: usr/share/por-ai/ui/window.py:961
 msgid "Sem data"
 msgstr "No date"
 
-#: usr/share/por-ai/ui/window.py:746
+#: usr/share/por-ai/ui/window.py:966
 msgid "Hoje"
 msgstr "Today"
 
-#: usr/share/por-ai/ui/window.py:748
+#: usr/share/por-ai/ui/window.py:968
 msgid "Ontem"
 msgstr "Yesterday"
 
 #. TRANSLATORS: formato do GLib para o grupo de conversas
 #. (ex.: "%B %-d" em inglês).
-#: usr/share/por-ai/ui/window.py:753
+#: usr/share/por-ai/ui/window.py:973
 msgid "%-d de %B"
 msgstr "%B %-d"
 
 #. TRANSLATORS: idem, com o ano (ex.: "%B %-d, %Y" em inglês).
-#: usr/share/por-ai/ui/window.py:756
+#: usr/share/por-ai/ui/window.py:976
 msgid "%-d de %B de %Y"
 msgstr "%B %-d, %Y"
 
-#: usr/share/por-ai/ui/window.py:950
+#: usr/share/por-ai/ui/window.py:1073
+#, python-brace-format
+msgid "Anexar arquivos — até {max}"
+msgstr "Attach files — up to {max}"
+
+#: usr/share/por-ai/ui/window.py:1174 usr/share/por-ai/ui/window.py:1272
 msgid "Web"
 msgstr "Web"
+
+#: usr/share/por-ai/ui/window.py:1195 usr/share/por-ai/ui/window.py:2491
+msgid "Enviar (Enter)"
+msgstr "Send (Enter)"
+
+#: usr/share/por-ai/ui/window.py:1205 usr/share/por-ai/ui/window.py:1239
+msgid "Economia"
+msgstr "Saver"
+
+#: usr/share/por-ai/ui/window.py:1249
+msgid ""
+"Economia de tokens LIGADA nesta conversa: anexos e planilhas antigos são "
+"omitidos do histórico enviado ao modelo. Clique para desligar."
+msgstr ""
+"Token saver ON for this chat: old attachments and spreadsheets are omitted "
+"from the history sent to the model. Click to turn off."
+
+#: usr/share/por-ai/ui/window.py:1256
+msgid ""
+"Economizar tokens nesta conversa: omite anexos e planilhas antigos do "
+"histórico (o modelo pode não lembrar deles)"
+msgstr ""
+"Save tokens in this chat: omits old attachments and spreadsheets from the "
+"history (the model may not remember them)"
+
+#: usr/share/por-ai/ui/window.py:1280
+msgid "A pesquisa na web só está disponível nos modelos do OpenRouter."
+msgstr "Web search is only available for OpenRouter models."
+
+#: usr/share/por-ai/ui/window.py:1287
+msgid ""
+"Pesquisa na web LIGADA para a próxima mensagem (tem custo extra no "
+"OpenRouter). Clique para desligar."
+msgstr ""
+"Web search ON for the next message (extra cost on OpenRouter). Click to turn "
+"off."
+
+#: usr/share/por-ai/ui/window.py:1293
+msgid ""
+"Pesquisar na web nesta mensagem e mostrar as fontes (custo extra; desliga "
+"sozinho após o envio)"
+msgstr ""
+"Search the web for this message and show the sources (extra cost; turns "
+"itself off after sending)"
+
+#: usr/share/por-ai/ui/window.py:1310
+msgid "Esforço de raciocínio"
+msgstr "Reasoning effort"
+
+#: usr/share/por-ai/ui/window.py:1315
+msgid ""
+"Guardado nesta conversa. Conversas novas começam com o último nível "
+"escolhido."
+msgstr "Saved in this chat. New chats start with the last level chosen."
+
+#: usr/share/por-ai/ui/window.py:1417
+msgid "Na API da Maritaca, só o S5 permite ajustar o raciocínio."
+msgstr "On the Maritaca API, only S5 allows adjusting the reasoning."
+
+#: usr/share/por-ai/ui/window.py:1419
+msgid "Modelos de geração de imagem não usam esforço de raciocínio."
+msgstr "Image generation models don't use reasoning effort."
+
+#: usr/share/por-ai/ui/window.py:1422
+msgid "Este modelo não permite ajustar o raciocínio."
+msgstr "This model doesn't allow adjusting its reasoning."
+
+#: usr/share/por-ai/ui/window.py:1429
+#, python-brace-format
+msgid "Esforço de raciocínio nesta conversa: {level}. {description}"
+msgstr "Reasoning effort in this chat: {level}. {description}"
+
+#: usr/share/por-ai/ui/window.py:1435
+msgid "O S5 pensa sem mostrar o raciocínio, só a resposta."
+msgstr "S5 thinks without showing its reasoning, only the answer."
+
+#: usr/share/por-ai/ui/window.py:1690
+msgid ""
+"Chat privado com modelos do OpenRouter e da Maritaca.\n"
+"Digite uma mensagem ou anexe um arquivo para análise."
+msgstr ""
+"Private chat with OpenRouter and Maritaca models.\n"
+"Type a message or attach a file for analysis."
+
+#: usr/share/por-ai/ui/window.py:1712
+msgid ""
+"Note que há modelos pagos e gratuitos. Através do site do OpenRouter você "
+"pode adicionar saldo ou pesquisar por free para encontrar modelos que não "
+"geram custos."
+msgstr ""
+"Note that there are paid and free models. On the OpenRouter website you can "
+"add credit or search for the free word to find models that cost nothing."
+
+#: usr/share/por-ai/ui/window.py:1853
+msgid "Buscar modelo…"
+msgstr "Search model…"
+
+#: usr/share/por-ai/ui/window.py:2034
+msgid "Configure a chave da API em Preferências."
+msgstr "Set up the API key in Preferences."
+
+#: usr/share/por-ai/ui/window.py:2122
+msgid "Pesquisando na web…"
+msgstr "Searching the web…"
+
+#: usr/share/por-ai/ui/window.py:2123
+msgid "Aguardando o modelo…"
+msgstr "Waiting for the model…"
+
+#: usr/share/por-ai/ui/window.py:2163
+msgid "Já existe uma resposta em andamento."
+msgstr "A response is already in progress."
+
+#: usr/share/por-ai/ui/window.py:2259
+msgid "Pensando…"
+msgstr "Thinking…"
+
+#: usr/share/por-ai/ui/window.py:2263
+#, python-brace-format
+msgid "Pensou por {seconds} s"
+msgstr "Thought for {seconds} s"
+
+#: usr/share/por-ai/ui/window.py:2264
+#, python-brace-format
+msgid "Pensando… ({seconds} s)"
+msgstr "Thinking… ({seconds} s)"
+
+#: usr/share/por-ai/ui/window.py:2272
+#, python-brace-format
+msgid "Conexão falhou, tentando de novo ({attempt}/{total}) em {delay}s…"
+msgstr "Connection failed, retrying ({attempt}/{total}) in {delay}s…"
+
+#: usr/share/por-ai/ui/window.py:2429
+msgid "(resposta vazia ou cancelada)"
+msgstr "(empty or cancelled response)"
+
+#: usr/share/por-ai/ui/window.py:2486
+msgid "Parar"
+msgstr "Stop"
+
+#: usr/share/por-ai/ui/window.py:2534
+msgid "Buscar nesta conversa…"
+msgstr "Search this chat…"
+
+#: usr/share/por-ai/ui/window.py:2558
+msgid "Anterior (Shift+Enter)"
+msgstr "Previous (Shift+Enter)"
+
+#: usr/share/por-ai/ui/window.py:2564
+msgid "Próxima (Enter)"
+msgstr "Next (Enter)"
+
+#: usr/share/por-ai/ui/window.py:2698
+msgid "Nenhum"
+msgstr "No results"
+
+#: usr/share/por-ai/ui/window.py:2734
+#, python-brace-format
+msgid "{current} de {total}"
+msgstr "{current} of {total}"
+
+#: usr/share/por-ai/ui/window.py:2783 usr/share/por-ai/ui/window.py:2841
+#, python-brace-format
+msgid "Máximo de {max} arquivos por mensagem."
+msgstr "Maximum of {max} files per message."
+
+#: usr/share/por-ai/ui/window.py:2835
+msgid "Só é possível anexar arquivos locais."
+msgstr "Only local files can be attached."
+
+#: usr/share/por-ai/ui/window.py:2845
+msgid "Anexar arquivos"
+msgstr "Attach files"
+
+#: usr/share/por-ai/ui/window.py:2897
+#, python-brace-format
+msgid "Limite de {max} arquivos atingido."
+msgstr "Limit of {max} files reached."
+
+#: usr/share/por-ai/ui/window.py:2899
+msgid "Nenhum arquivo suportado foi anexado."
+msgstr "No supported file was attached."
+
+#: usr/share/por-ai/ui/window.py:2957
+msgid "Remover anexo"
+msgstr "Remove attachment"
+
+#: usr/share/por-ai/ui/window.py:3121 usr/share/por-ai/ui/window.py:3376
+msgid "Renomear"
+msgstr "Rename"
+
+#: usr/share/por-ai/ui/window.py:3140
+msgid "Excluir"
+msgstr "Delete"
+
+#: usr/share/por-ai/ui/window.py:3166 usr/share/por-ai/ui/window.py:3457
+msgid "Não foi possível abrir a conversa."
+msgstr "Could not open the chat."
+
+#: usr/share/por-ai/ui/window.py:3314
+#, python-brace-format
+msgid "Mostrar {n} mensagem anterior"
+msgid_plural "Mostrar {n} mensagens anteriores"
+msgstr[0] "Show {n} earlier message"
+msgstr[1] "Show {n} earlier messages"
+
+#: usr/share/por-ai/ui/window.py:3373
+msgid "Renomear conversa"
+msgstr "Rename chat"
+
+#: usr/share/por-ai/ui/window.py:3374
+msgid "Digite o novo nome:"
+msgstr "Type the new name:"
+
+#: usr/share/por-ai/ui/window.py:3375
+msgid "Cancelar"
+msgstr "Cancel"
+
+#: usr/share/por-ai/ui/window.py:3421
+msgid "Conversas do POR.ai (JSON)"
+msgstr "POR.ai chats (JSON)"
+
+#: usr/share/por-ai/ui/window.py:3426
+msgid "Todos os arquivos"
+msgstr "All files"
+
+#: usr/share/por-ai/ui/window.py:3441
+msgid "Abra uma conversa para exportar."
+msgstr "Open a chat to export."
+
+#: usr/share/por-ai/ui/window.py:3463
+msgid "Exportar conversa"
+msgstr "Export chat"
+
+#: usr/share/por-ai/ui/window.py:3481
+msgid "Não foi possível salvar nesse local."
+msgstr "Could not save to that location."
+
+#: usr/share/por-ai/ui/window.py:3487
+msgid "Falha ao exportar a conversa."
+msgstr "Failed to export the chat."
+
+#: usr/share/por-ai/ui/window.py:3490
+#, python-brace-format
+msgid "Conversa exportada para {name}."
+msgstr "chat exported to {name}."
+
+#: usr/share/por-ai/ui/window.py:3508
+msgid "Não foi possível abrir esse arquivo."
+msgstr "Could not open that file."
+
+#: usr/share/por-ai/ui/window.py:3517
+msgid "Não foi possível ler o arquivo."
+msgstr "Could not read the file."
+
+#: usr/share/por-ai/ui/window.py:3525
+msgid "Conversa importada."
+msgstr "chat imported."
+
+#: usr/share/por-ai/ui/window.py:3529
+msgid "Configure a chave da API para buscar modelos."
+msgstr "Set up the API key to fetch models."
+
+#: usr/share/por-ai/ui/window.py:3532
+msgid "O catálogo de modelos já está sendo atualizado…"
+msgstr "The model catalog is already being updated…"
+
+#: usr/share/por-ai/ui/window.py:3534
+msgid "Buscando catálogo de modelos…"
+msgstr "Fetching model catalog…"
+
+#: usr/share/por-ai/ui/window.py:3578
+msgid ""
+"Nenhum modelo com retenção zero disponível. A lista anterior foi mantida."
+msgstr "No zero retention model available. The previous list was kept."
+
+#: usr/share/por-ai/ui/window.py:3582
+msgid "Nenhum modelo retornado."
+msgstr "No models returned."
+
+#: usr/share/por-ai/ui/window.py:3600
+#, python-brace-format
+msgid "Catálogo atualizado automaticamente: {n} modelo com retenção zero."
+msgid_plural ""
+"Catálogo atualizado automaticamente: {n} modelos com retenção zero."
+msgstr[0] "Catalog updated automatically: {n} zero retention model."
+msgstr[1] "Catalog updated automatically: {n} zero retention models."
+
+#: usr/share/por-ai/ui/window.py:3605
+#, python-brace-format
+msgid "Catálogo atualizado automaticamente: {n} modelo."
+msgid_plural "Catálogo atualizado automaticamente: {n} modelos."
+msgstr[0] "Catalog updated automatically: {n} model."
+msgstr[1] "Catalog updated automatically: {n} models."
+
+#: usr/share/por-ai/ui/window.py:3609
+#, python-brace-format
+msgid "{n} modelo disponível com retenção zero."
+msgid_plural "{n} modelos disponíveis com retenção zero."
+msgstr[0] "{n} zero retention model available."
+msgstr[1] "{n} zero retention models available."
+
+#: usr/share/por-ai/ui/window.py:3612
+#, python-brace-format
+msgid "{n} modelo disponível."
+msgid_plural "{n} modelos disponíveis."
+msgstr[0] "{n} model available."
+msgstr[1] "{n} models available."
+
+#: usr/share/por-ai/ui/window.py:3633
+msgid "Verificação de atualizações não disponível."
+msgstr "Update check not available."
+
+#: usr/share/por-ai/ui/window.py:3635
+msgid "Verificando atualizações…"
+msgstr "Checking for updates…"
+
+#: usr/share/por-ai/ui/window.py:3641
+msgid "O POR.ai já está na versão mais recente."
+msgstr "POR.ai is already up to date."
+
+#: usr/share/por-ai/ui/window.py:3644
+#, python-brace-format
+msgid "Não foi possível verificar atualizações: {error}"
+msgstr "Could not check for updates: {error}"
+
+#: usr/share/por-ai/ui/window.py:3730
+msgid "Antes: quem pode receber suas mensagens?"
+msgstr "First: who can receive your messages?"
+
+#: usr/share/por-ai/ui/window.py:3731
+msgid ""
+"Com Retenção zero, só aparecem modelos com provedores que não guardam nem "
+"treinam com elas. Você pode mudar isso depois em Preferências ▸ OpenRouter ▸ "
+"Privacidade."
+msgstr ""
+"With Zero retention, only models whose providers neither keep nor train on "
+"them are shown. You can change this later in Preferences ▸ OpenRouter ▸ "
+"Privacy."
+
+#: usr/share/por-ai/ui/window.py:3752
+msgid "Próximo passo: carregar os modelos"
+msgstr "Next step: load the models"
+
+#: usr/share/por-ai/ui/window.py:3753
+msgid ""
+"Clique em Atualizar agora. Depois, você pode atualizar por este menu quando "
+"quiser, ou deixar automático: o app atualiza ao abrir, no máximo uma vez por "
+"dia."
+msgstr ""
+"Click Update now. Later, you can update from this menu whenever you want, or "
+"leave it automatic: the app updates when it opens, at most once a day."
+
+#: usr/share/por-ai/ui/window.py:3757
+msgid "Deixar automático"
+msgstr "Leave automatic"
+
+#: usr/share/por-ai/ui/window.py:3758
+msgid "Atualizar agora"
+msgstr "Update now"
+
+#: usr/share/por-ai/ui/window.py:3793
+msgid "Deixe o POR.ai do seu jeito"
+msgstr "Make POR.ai your own"
+
+#: usr/share/por-ai/ui/window.py:3794
+msgid ""
+"Neste menu, em Preferências, você configura o comportamento da IA. Em Temas, "
+"altera as cores da interface."
+msgstr ""
+"In this menu, Preferences sets how the AI behaves. Themes changes the "
+"interface colors."
+
+#: usr/share/por-ai/ui/window.py:3796
+msgid "Próximo"
+msgstr "Next"
+
+#: usr/share/por-ai/ui/window.py:3809
+msgid "Escolha o modelo"
+msgstr "Choose the model"
+
+#: usr/share/por-ai/ui/window.py:3810
+msgid "Clique aqui para escolher o modelo desejado."
+msgstr "Click here to choose the model you want."
+
+#: usr/share/por-ai/ui/window.py:3811
+msgid "Entendi"
+msgstr "Got it"
+
+#: usr/share/por-ai/ui/window.py:3925
+msgid "Configure sua chave da API do OpenRouter ou da Maritaca para começar."
+msgstr "Set up your OpenRouter or Maritaca API key to get started."
+
+#: usr/share/por-ai/ui/window.py:3950
+msgid "Narayan L. Silva - feito com Claude Sonnet"
+msgstr "Narayan L. Silva - made with Claude Sonnet"
+
+#: usr/share/por-ai/ui/window.py:3952
+msgid ""
+"Personal Own Router AI — um chat com modelos do OpenRouter e da Maritaca, "
+"rodando localmente para manter o controle dos seus arquivos."
+msgstr ""
+"Personal Own Router AI — a chat with OpenRouter and Maritaca models, running "
+"locally so you stay in control of your files."

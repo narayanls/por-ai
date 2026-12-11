@@ -106,20 +106,6 @@ DEFAULTS: Dict[str, Any] = {
     "auto_update_models": False,
     # Momento (time.time()) da última atualização bem-sucedida do catálogo.
     "models_updated_at": 0,
-    # Leitura em voz alta (TTS, ver core/tts.py e ui/speech.py). Usa os
-    # modelos de voz do OpenRouter, então só aparece com a chave dele.
-    # Botão "Ouvir" no topo de cada resposta.
-    "tts_show_button": True,
-    # ID do modelo de voz ("" = nenhum escolhido: o botão abre as
-    # Preferências na página Voz).
-    "tts_model": "",
-    # Voz do modelo ("" = a primeira voz do idioma da interface). Nos
-    # modelos sem lista fixa de vozes, é uma descrição livre.
-    "tts_voice": "",
-    # Multiplicador de velocidade (só enviado aos modelos que o aceitam).
-    "tts_speed": 1.0,
-    # Lê cada resposta assim que ela termina de chegar.
-    "tts_auto_read": False,
 }
 
 # Valores aceitos em "reasoning_effort". "none" desliga o raciocínio (em
@@ -492,34 +478,6 @@ class Config:
             return False
         last = self.models_updated_at
         return last <= 0 or last > now or (now - last) >= AUTO_UPDATE_MODELS_INTERVAL
-
-    # ------------------------------------------------------------------ #
-    # Leitura em voz alta (TTS)                                            #
-    # ------------------------------------------------------------------ #
-
-    @property
-    def tts_show_button(self) -> bool:
-        return bool(self.get("tts_show_button", True))
-
-    @property
-    def tts_model(self) -> str:
-        return str(self.get("tts_model", "") or "").strip()
-
-    @property
-    def tts_voice(self) -> str:
-        return str(self.get("tts_voice", "") or "").strip()
-
-    @property
-    def tts_speed(self) -> float:
-        try:
-            value = float(self.get("tts_speed", 1.0))
-        except (TypeError, ValueError):
-            return 1.0
-        return min(max(value, 0.25), 4.0)
-
-    @property
-    def tts_auto_read(self) -> bool:
-        return bool(self.get("tts_auto_read", False))
 
     def is_configured(self) -> bool:
         """True se há pelo menos uma chave (OpenRouter ou Maritaca)."""
