@@ -18,7 +18,7 @@ import time
 from typing import Any, Callable, Dict, List, Optional, Set, Tuple
 
 
-import requests
+from core.lazy import requests
 from core.i18n import _
 
 logger = logging.getLogger(__name__)

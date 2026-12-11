@@ -40,7 +40,7 @@ import wave
 from dataclasses import dataclass, field
 from typing import Any, Dict, Iterable, List, Optional, Tuple
 
-import requests
+from core.lazy import requests
 
 from core.i18n import _
 from core.openrouter import OpenRouterClient, OpenRouterError
