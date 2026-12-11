@@ -173,8 +173,10 @@ class PorAiApplication(Adw.Application):
         GLib.set_application_name("POR.ai")
         # Tema de ícones: confere agora e de novo sempre que o sistema trocar
         # de tema (o portal avisa e o GTK sobrescreve a configuração).
-        _ensure_icon_theme()
+        # O caminho de busca do app entra ANTES da primeira consulta: acrescentá-lo
+        # depois invalida o tema e o GTK o carrega uma segunda vez (~0,45 s).
         _add_app_icon_search_path()
+        _ensure_icon_theme()
         settings = Gtk.Settings.get_default()
         if settings is not None:
             settings.connect(
