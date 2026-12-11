@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import gi
 import logging
+import os
 import re
 
 gi.require_version("Gtk", "4.0")
@@ -20,7 +21,13 @@ gi.require_version("Adw", "1")
 gi.require_version("Pango", "1.0")
 from gi.repository import Adw, Gdk, Gio, GLib, Gtk, Pango
 
-from ui.markup import CODE_LINK_SCHEME, escape_plain, extract_code_blocks, md_to_pango
+from ui.markup import (
+    CODE_LINK_SCHEME,
+    escape_plain,
+    extract_code_blocks,
+    extract_file_links,
+    md_to_pango,
+)
 from typing import Dict, List, Optional
 from urllib.parse import urlparse
 from core.i18n import _, ngettext
@@ -111,6 +118,20 @@ class MessageRow(Gtk.Box):
 
         bubble.append(self._label)
 
+        # Arquivos gerados na resposta (planilhas, apresentações, imagens,
+        # scripts): uma linha por arquivo, com "Abrir" e "Abrir na pasta".
+        # O link no texto continua abrindo o arquivo direto; a barra existe
+        # para quem quer achar o arquivo no disco (mover, anexar em outro
+        # programa, enviar por e-mail). Ver _refresh_file_actions.
+        self._file_uris: List[str] = []
+        if self._is_assistant:
+            self._files_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
+            self._files_box.add_css_class("message-files")
+            self._files_box.set_visible(False)
+            bubble.append(self._files_box)
+        else:
+            self._files_box = None
+
         # Fontes da pesquisa na web (ver set_sources). Fica num label à
         # parte, separado da resposta por uma linha, para não se misturar
         # ao texto do modelo nem à busca dentro da conversa.
@@ -145,7 +166,7 @@ class MessageRow(Gtk.Box):
         else:
             self._meta_label = None
 
-
+        self._refresh_file_actions()
 
     # ------------------------------------------------------------------ #
     # API pública                                                          #
@@ -158,6 +179,7 @@ class MessageRow(Gtk.Box):
         self.clear_search_highlights()
         if self._is_assistant:
             self._set_markup(text)
+            self._refresh_file_actions()
         else:
             self._label.set_text(text)
 
@@ -166,6 +188,7 @@ class MessageRow(Gtk.Box):
         self.clear_search_highlights()
         if self._is_assistant:
             self._set_markup(self._text)
+            self._refresh_file_actions()
         else:
             self._label.set_text(self._text)
 
@@ -379,8 +402,124 @@ class MessageRow(Gtk.Box):
             root if isinstance(root, Gtk.Window) else None, code, language
         ).present()
 
+    # ------------------------------------------------------------------ #
+    # Arquivos gerados: abrir e abrir na pasta                             #
+    # ------------------------------------------------------------------ #
+
+    def _refresh_file_actions(self, force: bool = False) -> None:
+        """Sincroniza a barra de arquivos com os links ``file://`` do texto.
+
+        Roda a cada chunk do streaming, então o caminho comum (resposta sem
+        arquivo) para no ``in`` logo abaixo, sem regex. A barra só é
+        refeita quando a lista de arquivos muda.
+        """
+        if self._files_box is None:
+            return
+        if not self._file_uris and "file://" not in self._text:
+            return
+        uris = extract_file_links(self._text)
+        if uris == self._file_uris and not force:
+            return
+        self._file_uris = uris
+        child = self._files_box.get_first_child()
+        while child is not None:
+            next_child = child.get_next_sibling()
+            self._files_box.remove(child)
+            child = next_child
+        for uri in uris:
+            self._files_box.append(self._build_file_row(uri))
+        self._files_box.set_visible(bool(uris))
+
+    def _build_file_row(self, uri: str) -> Gtk.Widget:
+        """Linha ``[ícone] nome.ods   [Abrir] [Abrir na pasta]``.
+
+        Caixa HORIZONTAL aqui é segura (ver o comentário da bolha no
+        __init__): o nome não quebra linha — é reticenciado no meio —, então
+        o GTK não precisa da busca de largura por altura.
+        """
+        gfile = Gio.File.new_for_uri(uri)
+        path = gfile.get_path()
+        name = gfile.get_basename() or uri
+        exists = bool(path) and os.path.exists(path)
+
+        row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
+        row.add_css_class("message-file")
+
+        content_type, _uncertain = Gio.content_type_guess(name, None)
+        icon = Gtk.Image.new_from_gicon(Gio.content_type_get_symbolic_icon(content_type))
+        row.append(icon)
+
+        name_label = Gtk.Label(label=name)
+        name_label.set_xalign(0.0)
+        name_label.set_hexpand(True)
+        name_label.set_ellipsize(Pango.EllipsizeMode.MIDDLE)
+        name_label.set_max_width_chars(48)
+        name_label.set_tooltip_text(path or uri)
+        row.append(name_label)
+
+        # Só texto: no Adwaita o "document-open-symbolic" também é uma
+        # pasta, e ficaria igual ao botão do lado.
+        open_button = Gtk.Button(label=_("Abrir"))
+        open_button.add_css_class("flat")
+        open_button.set_tooltip_text(_("Abrir arquivo"))
+        open_button.set_valign(Gtk.Align.CENTER)
+        open_button.connect("clicked", self._on_file_open_clicked, uri)
+        row.append(open_button)
+
+        folder_button = Gtk.Button()
+        folder_button.set_child(
+            Adw.ButtonContent(icon_name="folder-open-symbolic", label=_("Abrir na pasta"))
+        )
+        folder_button.add_css_class("flat")
+        folder_button.set_tooltip_text(
+            _("Mostra o arquivo selecionado no gerenciador de arquivos")
+        )
+        folder_button.set_valign(Gtk.Align.CENTER)
+        folder_button.connect("clicked", self._on_file_folder_clicked, uri)
+        row.append(folder_button)
+
+        if not exists:
+            # Arquivo apagado ou movido depois da resposta (comum ao reabrir
+            # uma conversa antiga): a linha fica, mas apagada e sem ação.
+            row.add_css_class("dim-label")
+            name_label.set_tooltip_text(_("O arquivo não existe mais: {path}").format(path=path or uri))
+            open_button.set_sensitive(False)
+            folder_button.set_sensitive(False)
+        return row
+
+    def _on_file_open_clicked(self, button: Gtk.Button, uri: str) -> None:
+        if not self._open_local_file(button, uri):
+            self._refresh_file_actions(force=True)
+
+    def _on_file_folder_clicked(self, button: Gtk.Button, uri: str) -> None:
+        if not self._open_containing_folder(button, uri):
+            self._refresh_file_actions(force=True)
+
     @staticmethod
-    def _open_local_file(label: Gtk.Label, uri: str) -> None:
+    def _parent_window(widget: Gtk.Widget) -> Optional[Gtk.Window]:
+        root = widget.get_root()
+        return root if isinstance(root, Gtk.Window) else None
+
+    @staticmethod
+    def _notify(widget: Gtk.Widget, message: str) -> None:
+        """Mostra um toast na janela principal, se ela oferecer um."""
+        show_toast = getattr(widget.get_root(), "show_toast", None)
+        if callable(show_toast):
+            show_toast(message)
+
+    @staticmethod
+    def _check_exists(widget: Gtk.Widget, gfile: Gio.File, uri: str) -> bool:
+        if gfile.query_exists(None):
+            return True
+        logger.warning("Arquivo do link não existe mais: %s", gfile.get_path() or uri)
+        MessageRow._notify(
+            widget,
+            _("Arquivo não encontrado: {name}").format(name=gfile.get_basename() or uri),
+        )
+        return False
+
+    @staticmethod
+    def _open_local_file(widget: Gtk.Widget, uri: str) -> bool:
         """Abre um arquivo local; se não der, abre a pasta dele.
 
         O caso típico de falha é não haver programa padrão para o tipo do
@@ -392,22 +531,15 @@ class MessageRow(Gtk.Box):
 
         Gtk.FileLauncher (GTK ≥ 4.10) passa pelo portal quando o app roda em
         Flatpak; em GTK mais antigo (Debian 12 tem 4.8) usa o GIO direto.
+
+        Devolve False se o arquivo não existe mais.
         """
         gfile = Gio.File.new_for_uri(uri)
-        if not gfile.query_exists(None):
-            logger.warning("Arquivo do link não existe mais: %s", gfile.get_path() or uri)
-            return
-        root = label.get_root()
-        parent = root if isinstance(root, Gtk.Window) else None
+        if not MessageRow._check_exists(widget, gfile, uri):
+            return False
+        parent = MessageRow._parent_window(widget)
 
         if hasattr(Gtk, "FileLauncher"):
-            def _folder_done(launcher: Gtk.FileLauncher, result: Gio.AsyncResult) -> None:
-                try:
-                    launcher.open_containing_folder_finish(result)
-                except GLib.Error as exc:
-                    logger.warning("Também não foi possível abrir a pasta de %s: %s",
-                                   gfile.get_path(), exc.message)
-
             def _launch_done(launcher: Gtk.FileLauncher, result: Gio.AsyncResult) -> None:
                 try:
                     launcher.launch_finish(result)
@@ -417,25 +549,102 @@ class MessageRow(Gtk.Box):
                         return
                     logger.warning("Não foi possível abrir %s (%s); abrindo a pasta",
                                    gfile.get_path(), exc.message)
-                    launcher.open_containing_folder(parent, None, _folder_done)
+                    MessageRow._open_containing_folder(widget, uri)
 
             Gtk.FileLauncher.new(gfile).launch(parent, None, _launch_done)
-            return
+            return True
 
         try:
             Gio.AppInfo.launch_default_for_uri(uri, None)
-            return
         except GLib.Error as exc:
             logger.warning("Não foi possível abrir %s (%s); abrindo a pasta",
                            gfile.get_path(), exc.message)
-        folder = gfile.get_parent()
-        if folder is None:
-            return
+            MessageRow._open_containing_folder(widget, uri)
+        return True
+
+    @staticmethod
+    def _open_containing_folder(widget: Gtk.Widget, uri: str) -> bool:
+        """Abre a pasta do arquivo no gerenciador, com o arquivo selecionado.
+
+        Ordem de tentativas:
+          1. Gtk.FileLauncher.open_containing_folder (GTK ≥ 4.10): usa o
+             portal no Flatpak e o FileManager1 fora dele;
+          2. org.freedesktop.FileManager1.ShowItems direto pelo D-Bus (GTK
+             antigo) — Nautilus, Dolphin, Nemo, Thunar, Caja e PCManFM-Qt
+             implementam;
+          3. a pasta pelo programa padrão de diretórios (sem selecionar o
+             arquivo), para gerenciadores que não falam FileManager1.
+
+        Devolve False se o arquivo não existe mais.
+        """
+        gfile = Gio.File.new_for_uri(uri)
+        if not MessageRow._check_exists(widget, gfile, uri):
+            return False
+
+        if hasattr(Gtk, "FileLauncher"):
+            def _folder_done(launcher: Gtk.FileLauncher, result: Gio.AsyncResult) -> None:
+                try:
+                    launcher.open_containing_folder_finish(result)
+                except GLib.Error as exc:
+                    if exc.matches(Gtk.dialog_error_quark(), Gtk.DialogError.DISMISSED):
+                        return
+                    logger.warning("FileLauncher não abriu a pasta de %s (%s); tentando outra forma",
+                                   gfile.get_path(), exc.message)
+                    MessageRow._show_in_file_manager(widget, gfile)
+
+            Gtk.FileLauncher.new(gfile).open_containing_folder(
+                MessageRow._parent_window(widget), None, _folder_done
+            )
+            return True
+
+        MessageRow._show_in_file_manager(widget, gfile)
+        return True
+
+    @staticmethod
+    def _show_in_file_manager(widget: Gtk.Widget, gfile: Gio.File) -> None:
+        """Passos 2 e 3 de ``_open_containing_folder``."""
+
+        def _open_parent() -> None:
+            folder = gfile.get_parent()
+            if folder is None:
+                return
+            try:
+                Gio.AppInfo.launch_default_for_uri(folder.get_uri(), None)
+            except GLib.Error as exc:
+                logger.warning("Também não foi possível abrir a pasta %s: %s",
+                               folder.get_path(), exc.message)
+                MessageRow._notify(
+                    widget,
+                    _("Não foi possível abrir a pasta {path}").format(
+                        path=folder.get_path() or folder.get_uri()
+                    ),
+                )
+
+        def _show_items_done(bus: Gio.DBusConnection, result: Gio.AsyncResult) -> None:
+            try:
+                bus.call_finish(result)
+            except GLib.Error as exc:
+                logger.info("FileManager1.ShowItems indisponível (%s); abrindo só a pasta",
+                            exc.message)
+                _open_parent()
+
         try:
-            Gio.AppInfo.launch_default_for_uri(folder.get_uri(), None)
-        except GLib.Error as exc:
-            logger.warning("Também não foi possível abrir a pasta %s: %s",
-                           folder.get_path(), exc.message)
+            bus = Gio.bus_get_sync(Gio.BusType.SESSION, None)
+        except GLib.Error:
+            _open_parent()
+            return
+        bus.call(
+            "org.freedesktop.FileManager1",
+            "/org/freedesktop/FileManager1",
+            "org.freedesktop.FileManager1",
+            "ShowItems",
+            GLib.Variant("(ass)", ([gfile.get_uri()], "")),
+            None,
+            Gio.DBusCallFlags.NONE,
+            5000,
+            None,
+            _show_items_done,
+        )
 
     def _on_copy(self, _button: Gtk.Button) -> None:
         display = Gdk.Display.get_default()

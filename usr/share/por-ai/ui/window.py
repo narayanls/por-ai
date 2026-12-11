@@ -212,6 +212,16 @@ _CSS = b"""
 .message-assistant {
     background-color: @card_bg_color;
 }
+/* Barra de arquivos gerados no rodape da resposta (ver MessageRow). */
+.message-files {
+    margin-top: 2px;
+    padding-top: 6px;
+    border-top: 1px solid alpha(currentColor, 0.12);
+}
+.message-file button {
+    min-height: 24px;
+    padding: 2px 8px;
+}
 .attachment-chip {
     padding: 4px 8px;
     border-radius: 999px;
@@ -2795,6 +2805,11 @@ class PorAiWindow(Adw.ApplicationWindow):
         toast = Adw.Toast.new(message)
         toast.set_timeout(timeout)
         self._toast_overlay.add_toast(toast)
+
+    def show_toast(self, message: str, timeout: int = 3) -> None:
+        """Toast pedido por widgets filhos (ex.: MessageRow avisando que o
+        arquivo de um link não existe mais)."""
+        self._toast(message, timeout)
 
     def _toast_unsupported(self, path: str) -> None:
         self._toast(self.assistant.unsupported_reason(path))

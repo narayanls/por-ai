@@ -84,6 +84,11 @@ _RE_LINK = re.compile(r"\[([^\]\n]+)\]\(((?:https?|file)://[^\)\s]+)\)")
 # URLs nuas: http://, https:// ou file:// soltas no texto.
 _RE_URL_BARE = re.compile(r"((?:https?|file)://[^\s\)<>\"]+)")
 
+# Os dois juntos, para achar os links na ordem em que aparecem. A alternativa
+# do Markdown vem primeiro: a URL de dentro de [](...) é consumida com o link
+# e não aparece de novo como URL nua (mesma regra de md_to_pango).
+_RE_ANY_LINK = re.compile(f"{_RE_LINK.pattern}|{_RE_URL_BARE.pattern}")
+
 # Título H1 (# Texto)
 _RE_H1 = re.compile(r"^#{1}\s+(.+)$", re.MULTILINE)
 # Título H2 (## Texto)
@@ -138,6 +143,30 @@ def extract_code_blocks(text: str) -> List[Tuple[str, str]]:
     if tail:
         blocks.append((_language(tail.group(1)), tail.group(2).rstrip()))
     return blocks
+
+
+def extract_file_links(text: str) -> List[str]:
+    """URIs ``file://`` que viram link clicável em ``text``, na ordem em que
+    aparecem e sem repetir o mesmo arquivo.
+
+    Usado pela barra de arquivos da bolha (ver MessageRow), que oferece
+    "Abrir" e "Abrir na pasta" para planilhas, apresentações, imagens e
+    arquivos gerados. Segue as regras de ``md_to_pango``: um ``file://``
+    dentro de bloco de código ou de código inline não é link, então também
+    não entra aqui.
+    """
+    if not text or "file://" not in text:
+        return []
+    if "```" in text:
+        text = _RE_CODE_BLOCK.sub("", text)
+        text = _RE_CODE_TAIL.sub("", text)
+    text = _RE_CODE_INLINE.sub("", text)
+    uris: List[str] = []
+    for match in _RE_ANY_LINK.finditer(text):
+        uri = match.group(2) or match.group(3)
+        if uri and uri.startswith("file://") and uri not in uris:
+            uris.append(uri)
+    return uris
 
 
 def _language(info: str) -> str:

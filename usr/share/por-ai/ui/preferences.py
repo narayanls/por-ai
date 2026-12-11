@@ -22,7 +22,7 @@ gi.require_version("Adw", "1")
 from gi.repository import Adw, GLib, Gtk
 
 from core.config import DEFAULT_SYSTEM_PROMPT, Config
-from core.i18n import _, resolve_language
+from core.i18n import _, ngettext, resolve_language
 from core import tts
 
 # Opções dos seletores: (valor gravado na config, rótulo curto, explicação).
@@ -641,7 +641,9 @@ class PreferencesWindow(Adw.PreferencesWindow):
         else:
             details = [model.id]
             if model.languages:
-                details.append(_("{n} idiomas").format(n=len(model.languages)))
+                details.append(ngettext(
+                    "{n} idioma", "{n} idiomas", len(model.languages)
+                ).format(n=len(model.languages)))
             description = model.description
             if len(description) > 180:
                 description = description[:177].rstrip() + "…"
