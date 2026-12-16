@@ -461,6 +461,40 @@ button.new-chat-button {
     border-radius: 12px;
     font-weight: 600;
 }
+/* Bolinha pulsante na conversa aberta da barra lateral: mesma cor e brilho
+   da bolinha do seletor de modelo, com o brilho "respirando". Com a janela
+   sem foco (:backdrop) ela para de pulsar e fica acesa, sem redesenhar a
+   tela a toa. Com as animacoes do sistema desligadas, o GTK nao anima. */
+.conv-active-dot {
+    min-width: 8px;
+    min-height: 8px;
+    border-radius: 999px;
+    background-color: @accent_bg_color;
+    box-shadow: 0 0 0 2px alpha(@accent_bg_color, 0.22),
+                0 0 6px alpha(@accent_bg_color, 0.65);
+    animation: conv-active-pulse 1.8s ease-in-out infinite;
+}
+.conv-active-dot:backdrop {
+    animation: none;
+}
+/* O parser do GTK nao aceita "0%, 100%" num bloco so: um bloco por etapa. */
+@keyframes conv-active-pulse {
+    0% {
+        opacity: 1;
+        box-shadow: 0 0 0 2px alpha(@accent_bg_color, 0.22),
+                    0 0 6px alpha(@accent_bg_color, 0.65);
+    }
+    50% {
+        opacity: 0.45;
+        box-shadow: 0 0 0 4px alpha(@accent_bg_color, 0.0),
+                    0 0 2px alpha(@accent_bg_color, 0.20);
+    }
+    100% {
+        opacity: 1;
+        box-shadow: 0 0 0 2px alpha(@accent_bg_color, 0.22),
+                    0 0 6px alpha(@accent_bg_color, 0.65);
+    }
+}
 /* Titulos dos grupos de data na lista de conversas. */
 .conv-group-label {
     font-size: 0.9em;
@@ -601,6 +635,10 @@ class PorAiWindow(Adw.ApplicationWindow):
         # do callback ocioso pendente e "geração" da recarga em andamento.
         self._sidebar_fill_source: int = 0
         self._sidebar_generation: int = 0
+        # Linhas da barra lateral por id de conversa, e a linha que está com
+        # a bolinha de "conversa aberta" (ver _update_active_conv_dot).
+        self._conv_rows: Dict[str, Gtk.ListBoxRow] = {}
+        self._active_dot_row: Optional[Gtk.ListBoxRow] = None
         self.connect("close-request", self._on_close_request)
 
 
@@ -3017,6 +3055,7 @@ class PorAiWindow(Adw.ApplicationWindow):
         self._older_messages = []
         self._older_button = None
         self._current_conv_id = None
+        self._update_active_conv_dot()
         self._created_at = None
         self._reasoning_effort = self.config.reasoning_effort
         self._token_saving = False
@@ -3124,6 +3163,8 @@ class PorAiWindow(Adw.ApplicationWindow):
             nxt = child.get_next_sibling()
             self._conv_list.remove(child)
             child = nxt
+        self._conv_rows = {}
+        self._active_dot_row = None
 
         metas = self.store.list_meta()
         select_id = self._current_conv_id if select_current else None
@@ -3145,6 +3186,10 @@ class PorAiWindow(Adw.ApplicationWindow):
         for meta in metas:
             row = self._make_conv_row(meta)
             self._conv_list.insert(row, -1)
+            self._conv_rows[meta["id"]] = row
+            if meta["id"] == self._current_conv_id:
+                self._set_conv_dot(row, True)
+                self._active_dot_row = row
             if select_id is not None and meta["id"] == select_id:
                 selected_row = row
         if selected_row is not None:
@@ -3171,6 +3216,43 @@ class PorAiWindow(Adw.ApplicationWindow):
         else:
             self._sidebar_fill_source = 0
         return False
+
+    # Bolinha da conversa aberta ------------------------------------------
+
+    @staticmethod
+    def _set_conv_dot(row: Gtk.ListBoxRow, active: bool) -> None:
+        """Mostra ou esconde a bolinha pulsante numa linha da barra lateral."""
+        dot = getattr(row, "_active_dot", None)
+        if active and dot is None:
+            dot = Gtk.Box()
+            dot.add_css_class("conv-active-dot")
+            dot.set_valign(Gtk.Align.CENTER)
+            dot.set_halign(Gtk.Align.CENTER)
+            # Folga para o brilho (box-shadow) não encostar no texto nem nos
+            # botões que aparecem com o mouse.
+            dot.set_margin_start(0)
+            dot.set_margin_end(4)
+            row._content_box.prepend(dot)
+            row._active_dot = dot
+        if dot is not None:
+            dot.set_visible(active)
+
+    def _update_active_conv_dot(self) -> None:
+        """Põe a bolinha na linha da conversa aberta (e tira da anterior).
+
+        Chamado quando a conversa aberta muda sem recarregar a barra lateral
+        (abrir outra conversa, "Nova conversa"). Quando a barra é recarregada,
+        a linha certa já nasce com a bolinha (_append_conv_rows). Se a linha
+        ainda não existe (vem num lote posterior), ela também nasce com a
+        bolinha quando chegar."""
+        current = self._current_conv_id
+        old = self._active_dot_row
+        row = self._conv_rows.get(current) if current else None
+        if old is not None and old is not row:
+            self._set_conv_dot(old, False)
+        if row is not None:
+            self._set_conv_dot(row, True)
+        self._active_dot_row = row
 
     def _make_conv_row(self, meta: Dict[str, Any]) -> Gtk.ListBoxRow:
         row = Gtk.ListBoxRow()
@@ -3204,6 +3286,11 @@ class PorAiWindow(Adw.ApplicationWindow):
         text_box.append(subtitle)
 
         box.append(text_box)
+        # A bolinha de "conversa aberta" só é criada na linha que precisa
+        # dela (ver _set_conv_dot), entre o texto e os botões.
+        row._content_box = box
+        row._text_box = text_box
+        row._active_dot = None
 
         # Botões ocultos por padrão — aparecem só no hover.
         btn_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=0)
@@ -3270,6 +3357,7 @@ class PorAiWindow(Adw.ApplicationWindow):
         self._clear_attachments()
 
         self._current_conv_id = conv_id
+        self._update_active_conv_dot()
         self._created_at = float(data.get("created_at", 0) or time.time())
         # Conversas de antes do botão 💭 não têm o campo: usam o padrão das
         # conversas novas.
@@ -3324,11 +3412,52 @@ class PorAiWindow(Adw.ApplicationWindow):
         self._set_busy(False)
         self._update_export_action()
         self._scroll_to_bottom(force=True)
+        self._fade_in_messages()
         GLib.idle_add(lambda: self._input_view.grab_focus() and False)
         # Com a busca aberta, procura o mesmo termo na conversa recém-aberta.
         # Espera o layout das bolhas novas para conseguir rolar até o
         # resultado.
         GLib.idle_add(lambda: self._refresh_chat_search() and False)
+
+    # ------------------------------------------------------------------ #
+    # Fade ao abrir uma conversa                                           #
+    # ------------------------------------------------------------------ #
+    #
+    # As bolhas da conversa anterior saem e as da nova entram no mesmo ciclo
+    # do loop, então a troca era um corte seco. Agora a área de mensagens
+    # surge da transparência. Só a área de mensagens anima: cabeçalho, barra
+    # lateral e campo de entrada ficam parados.
+    #
+    # Como é uma animação do libadwaita, ela respeita a preferência do
+    # sistema de desligar animações (e não roda com a janela escondida):
+    # nesses casos o valor vai direto ao fim, sem fade.
+    #
+    # O fade começa já com a rolagem até o fim agendada (ver
+    # _load_conversation), então o salto para a última mensagem acontece
+    # enquanto o conteúdo ainda está transparente.
+
+    _CONV_FADE_MS = 320
+
+    def _fade_in_messages(self) -> None:
+        widget = self._messages_box
+        animation = getattr(self, "_conv_fade", None)
+        if animation is None:
+            try:
+                target = Adw.PropertyAnimationTarget.new(widget, "opacity")
+            except (AttributeError, TypeError):
+                # libadwaita < 1.2: sem PropertyAnimationTarget.
+                target = Adw.CallbackAnimationTarget.new(widget.set_opacity)
+            animation = Adw.TimedAnimation.new(
+                widget, 0.0, 1.0, self._CONV_FADE_MS, target
+            )
+            animation.set_easing(Adw.Easing.EASE_OUT_CUBIC)
+            # Guardado em self: sem referência, o Python descartaria a
+            # animação no meio. Reaproveitado nas próximas aberturas.
+            self._conv_fade = animation
+        # Abrir outra conversa no meio do fade recomeça do zero.
+        animation.reset()
+        widget.set_opacity(0.0)
+        animation.play()
 
     # ------------------------------------------------------------------ #
     # Renderização sob demanda                                             #
