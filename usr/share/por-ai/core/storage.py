@@ -30,6 +30,18 @@ antigas não têm o campo; nelas vale o padrão das conversas novas.
 
 ``token_saving`` liga a economia de tokens (botão 🪙) naquela conversa. Ausente
 ou falso = histórico enviado completo.
+
+Índice da barra lateral
+-----------------------
+
+A barra lateral só precisa de título e datas, mas para obtê-los era preciso
+ler e decodificar o JSON INTEIRO de cada conversa — inclusive as que têm
+megabytes de anexos e imagens. Com um histórico grande, isso pesava em toda
+abertura do app. Por isso os metadados ficam também num índice em
+``~/.cache/por-ai/conversations-index.json`` (pasta XDG de cache): na
+abertura basta listar a pasta e conferir data/tamanho de cada arquivo; só as
+conversas que mudaram desde a última vez são relidas. O índice é só um
+atalho — pode ser apagado a qualquer momento e é refeito sozinho.
 """
 
 from __future__ import annotations
@@ -48,16 +60,29 @@ from core.i18n import _
 logger = logging.getLogger(__name__)
 
 
+# Versão do formato do índice; trocar invalida índices antigos.
+_INDEX_VERSION = 1
+_INDEX_FILENAME = "conversations-index.json"
+_META_KEYS = ("id", "title", "created_at", "updated_at", "model")
+
+
 class ConversationStore:
     def __init__(self) -> None:
         self._dir = os.path.join(
             GLib.get_user_data_dir(), "por-ai", "conversations"
         )
+        self._index_path = os.path.join(
+            GLib.get_user_cache_dir(), "por-ai", _INDEX_FILENAME
+        )
         # Metadados por arquivo: nome -> (mtime_ns, tamanho, meta). A barra
         # lateral é recarregada a cada mensagem salva, e reler (json.load)
         # TODAS as conversas a cada vez ficava lento quando algumas têm
-        # megabytes (anexos, código gerado). Só o que mudou é relido.
-        self._meta_cache: Dict[str, tuple] = {}
+        # megabytes (anexos, código gerado). Só o que mudou é relido. O
+        # cache começa com o índice salvo no disco (ver docstring do módulo),
+        # então isso vale também para a abertura do app.
+        self._meta_cache: Dict[str, tuple] = self._load_index()
+        # True quando o cache tem algo que o índice no disco ainda não tem.
+        self._index_dirty = False
         try:
             os.makedirs(self._dir, exist_ok=True)
         except OSError as exc:
@@ -77,14 +102,85 @@ class ConversationStore:
         return os.path.join(self._dir, f"{safe}.json")
 
     # ------------------------------------------------------------------ #
+    # Índice de metadados                                                  #
+    # ------------------------------------------------------------------ #
+
+    @staticmethod
+    def _valid_meta(meta: Any) -> bool:
+        return (
+            isinstance(meta, dict)
+            and all(key in meta for key in _META_KEYS)
+            and isinstance(meta["id"], str)
+            and isinstance(meta["title"], str)
+            and isinstance(meta["created_at"], (int, float))
+            and isinstance(meta["updated_at"], (int, float))
+        )
+
+    def _load_index(self) -> Dict[str, tuple]:
+        """Lê o índice do disco. Qualquer problema = índice vazio (as
+        conversas são relidas e o índice é refeito)."""
+        try:
+            with open(self._index_path, "r", encoding="utf-8") as f:
+                data = json.load(f)
+        except FileNotFoundError:
+            return {}
+        except (OSError, ValueError) as exc:
+            logger.info("Índice de conversas ignorado (%s); será refeito.", exc)
+            return {}
+        if not isinstance(data, dict) or data.get("version") != _INDEX_VERSION:
+            return {}
+        entries = data.get("entries")
+        if not isinstance(entries, dict):
+            return {}
+        cache: Dict[str, tuple] = {}
+        for name, entry in entries.items():
+            if not (isinstance(name, str) and isinstance(entry, list) and len(entry) == 3):
+                continue
+            mtime_ns, size, meta = entry
+            if not (isinstance(mtime_ns, int) and isinstance(size, int)):
+                continue
+            if meta is not None and not self._valid_meta(meta):
+                continue
+            cache[name] = (mtime_ns, size, meta)
+        return cache
+
+    def _save_index(self) -> None:
+        """Grava o índice (atômico). Falhar aqui não é grave: na próxima
+        abertura as conversas são relidas, como antes do índice existir."""
+        if not self._index_dirty:
+            return
+        data = {
+            "version": _INDEX_VERSION,
+            "entries": {
+                name: [entry[0], entry[1], entry[2]]
+                for name, entry in self._meta_cache.items()
+            },
+        }
+        tmp = f"{self._index_path}.tmp"
+        try:
+            os.makedirs(os.path.dirname(self._index_path), exist_ok=True)
+            with open(tmp, "w", encoding="utf-8") as f:
+                json.dump(data, f, ensure_ascii=False, separators=(",", ":"))
+            os.replace(tmp, self._index_path)
+            self._index_dirty = False
+        except OSError as exc:
+            logger.debug("Falha ao gravar o índice de conversas: %s", exc)
+            try:
+                os.remove(tmp)
+            except OSError:
+                pass
+
+    # ------------------------------------------------------------------ #
     # Listagem / leitura / escrita / remoção                               #
     # ------------------------------------------------------------------ #
 
     @staticmethod
     def _meta_from(data: Dict[str, Any]) -> Dict[str, Any]:
+        # O título fica cru (pode ser vazio): o texto padrão traduzido é
+        # posto só na hora de listar, para o índice não guardar o idioma.
         return {
-            "id": data.get("id"),
-            "title": data.get("title") or _("Conversa"),
+            "id": str(data.get("id")),
+            "title": str(data.get("title") or ""),
             "created_at": float(data.get("created_at", 0) or 0),
             "updated_at": float(data.get("updated_at", 0) or 0),
             "model": data.get("model", ""),
@@ -119,18 +215,25 @@ class ConversationStore:
                     data = json.load(f)
                 if isinstance(data, dict) and "id" in data:
                     meta = self._meta_from(data)
-            except (ValueError, OSError):
+            except (ValueError, OSError, TypeError):
                 pass
             # Arquivos inválidos também entram no cache (meta None), para
             # não serem relidos a cada recarga.
             self._meta_cache[name] = (stat.st_mtime_ns, stat.st_size, meta)
+            self._index_dirty = True
             if meta is not None:
                 metas.append(dict(meta))
 
         for name in list(self._meta_cache):
             if name not in seen:
                 del self._meta_cache[name]
+                self._index_dirty = True
 
+        self._save_index()
+
+        for meta in metas:
+            if not meta["title"]:
+                meta["title"] = _("Conversa")
         metas.sort(key=lambda m: m["updated_at"], reverse=True)
         return metas
 
@@ -186,6 +289,9 @@ class ConversationStore:
             self._meta_cache[os.path.basename(path)] = (
                 stat.st_mtime_ns, stat.st_size, self._meta_from(conversation)
             )
+            # O índice no disco é atualizado na próxima list_meta() (a barra
+            # lateral é recarregada logo depois de salvar).
+            self._index_dirty = True
         except OSError as exc:
             logger.error("Falha ao salvar conversa %s: %s", conv_id, exc)
 

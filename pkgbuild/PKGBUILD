@@ -59,6 +59,16 @@ package() {
   find "$pkgdir" -type d -name '__pycache__' -exec rm -rf {} + 2>/dev/null || true
   find "$pkgdir" -type f -name '*.pyc' -delete 2>/dev/null || true
 
+  # Gera o bytecode (.pyc) dentro do pacote. Sem ele, o Python recompila
+  # todos os módulos do app a cada abertura.
+  #   -d  grava o caminho final (/usr/share/por-ai) nos tracebacks, em vez
+  #       do diretório temporário do makepkg;
+  #   --invalidation-mode checked-hash  valida o .pyc pelo hash do .py.
+  python -m compileall -q -f \
+    --invalidation-mode checked-hash \
+    -d /usr/share/por-ai \
+    "$pkgdir/usr/share/por-ai"
+
   # Garante o bit de execução no launcher e no main.
   chmod 755 "$pkgdir/usr/bin/por-ai"
   chmod 755 "$pkgdir/usr/share/por-ai/main.py"

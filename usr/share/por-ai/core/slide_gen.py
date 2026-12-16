@@ -34,7 +34,29 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 logger = logging.getLogger(__name__)
 
-try:
+from core.lazy import OptionalBackend
+
+# odfpy só é importado ao gerar a primeira apresentação (ver core/lazy.py):
+# não é necessário para abrir o app. ``bool(ODP_BACKEND)`` diz se está
+# instalado sem importá-lo; ``ODP_BACKEND.load()`` importa e preenche os
+# nomes abaixo, usados pelo _Builder e pelos layouts.
+DcTitle = Frame = DrawImage = Page = Rect = TextBox = None
+OpenDocumentPresentation = PRESENTATIONNS = Notes = None
+DrawingPageProperties = GraphicProperties = ListLevelProperties = None
+MasterPage = PageLayout = PageLayoutProperties = ParagraphProperties = None
+Style = TableColumnProperties = TableRowProperties = TextProperties = None
+Table = TableCell = TableColumn = TableRow = None
+TextList = ListItem = ListLevelStyleBullet = ListStyle = P = PageNumber = None
+
+
+def _import_odfpy() -> None:
+    global DcTitle, Frame, DrawImage, Page, Rect, TextBox
+    global OpenDocumentPresentation, PRESENTATIONNS, Notes
+    global DrawingPageProperties, GraphicProperties, ListLevelProperties
+    global MasterPage, PageLayout, PageLayoutProperties, ParagraphProperties
+    global Style, TableColumnProperties, TableRowProperties, TextProperties
+    global Table, TableCell, TableColumn, TableRow
+    global TextList, ListItem, ListLevelStyleBullet, ListStyle, P, PageNumber
     from odf.dc import Title as DcTitle
     from odf.draw import Frame, Image as DrawImage, Page, Rect, TextBox
     from odf.opendocument import OpenDocumentPresentation
@@ -62,9 +84,9 @@ try:
         P,
         PageNumber,
     )
-    ODP_BACKEND = True
-except ImportError:
-    ODP_BACKEND = False
+
+
+ODP_BACKEND = OptionalBackend("odf", _import_odfpy, label="odfpy")
 
 from core import chart_gen
 from core.i18n import _
@@ -122,7 +144,7 @@ class SlideSpecError(ValueError):
 
 def available() -> bool:
     """True se dá para gerar .odp nesta instalação (odfpy presente)."""
-    return ODP_BACKEND
+    return bool(ODP_BACKEND)
 
 
 def capabilities_prompt() -> str:
@@ -896,7 +918,7 @@ def build_presentation(spec: Dict[str, Any], path: str) -> str:
     original na resposta em vez de mostrar link para um arquivo vazio.
     Um slide com problema não derruba os outros: ele é pulado (com log).
     """
-    if not ODP_BACKEND:
+    if not ODP_BACKEND.load():
         raise SlideSpecError("odfpy não instalado")
     title, theme, slides = parse_spec(spec)
     builder = _Builder(title, theme)

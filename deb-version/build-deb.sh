@@ -42,6 +42,7 @@ fpm -s dir -t deb \
     --category "utils" \
     --no-auto-depends \
     --after-install after-install.sh \
+    --before-remove before-remove.sh \
     --depends "python3" \
     --depends "python3-gi" \
     --depends "python3-requests" \

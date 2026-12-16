@@ -61,23 +61,23 @@ def running_in_flatpak() -> bool:
 
 
 def _detect_system() -> str:
-    """Retorna 'flatpak', 'arch', 'deb' ou 'unknown'."""
+    """Retorna 'flatpak', 'arch', 'deb' ou 'unknown'.
+
+    Só procura os executáveis no PATH (``shutil.which``), sem executá-los:
+    antes eram dois subprocessos (``pacman --version``/``dpkg --version``,
+    com timeout de 3 s cada) rodando na thread da interface durante a
+    abertura da janela.
+    """
     # Flatpak vem primeiro: dentro da sandbox não existe pacman nem dpkg, e o
     # pacote certo a baixar é o bundle .flatpak, qualquer que seja a distro.
     if running_in_flatpak():
         return "flatpak"
     # Arch/CachyOS/Manjaro: pacman disponível
-    try:
-        subprocess.run(["pacman", "--version"], capture_output=True, timeout=3)
+    if shutil.which("pacman"):
         return "arch"
-    except (FileNotFoundError, subprocess.TimeoutExpired):
-        pass
     # Debian/Ubuntu/Zorin: dpkg disponível
-    try:
-        subprocess.run(["dpkg", "--version"], capture_output=True, timeout=3)
+    if shutil.which("dpkg"):
         return "deb"
-    except (FileNotFoundError, subprocess.TimeoutExpired):
-        pass
     return "unknown"
 
 
@@ -594,10 +594,19 @@ def install_package(
 
 class UpdateChecker:
     def __init__(self, current_version: Optional[str] = None) -> None:
-        self._system = _detect_system()
+        # O sistema só é detectado no primeiro uso (ver ``_system``): o
+        # checker é criado junto com a janela, e a abertura não deve esperar
+        # por nada que só será usado segundos depois.
+        self._system_cache: Optional[str] = None
         # Versão embutida no app, usada como fallback quando o version.txt
         # não existe (ex.: rodando do código-fonte, sem pacote instalado).
         self._current_version = current_version
+
+    @property
+    def _system(self) -> str:
+        if self._system_cache is None:
+            self._system_cache = _detect_system()
+        return self._system_cache
 
     @property
     def system(self) -> str:

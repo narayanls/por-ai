@@ -57,48 +57,78 @@ from core.maritaca import (
     supports_reasoning_effort,
 )
 from core.openrouter import OpenRouterClient, OpenRouterError, web_search_tool
+from core.lazy import OptionalBackend
 
 # ── Dependências opcionais ────────────────────────────────────────────────────
+#
+# Só são importadas quando um anexo desse tipo é lido (ver core/lazy.py):
+# pypdf, odfpy e openpyxl somam ~0,2 s e não são necessários para abrir o
+# app. ``bool(PDF_AVAILABLE)`` etc. dizem se a biblioteca está instalada sem
+# importá-la; ``.load()`` importa e preenche os nomes abaixo.
+#
+# openpyxl é tratado como opcional pelo mesmo motivo dos outros: se o
+# pacote faltar na máquina do usuário, o app continua funcionando. Aqui a
+# flag governa apenas a LEITURA de anexos .xlsx — a geração é decidida por
+# `available_formats()`, que consulta os dois backends (odfpy e openpyxl) de
+# forma independente.
 
-try:
+PdfReader = None
+odf_load = None
+P = None
+load_workbook = None
+
+
+def _import_pypdf() -> None:
+    global PdfReader
     from pypdf import PdfReader
-    PDF_AVAILABLE = True
-except ImportError:
-    PDF_AVAILABLE = False
 
-try:
+
+def _import_odf_reader() -> None:
+    global odf_load, P
     from odf.opendocument import load as odf_load
     from odf.text import P
-    ODT_AVAILABLE = True
-except ImportError:
-    ODT_AVAILABLE = False
 
-# openpyxl é tratado como opcional pelo mesmo motivo dos anteriores: se o
-# pacote faltar na máquina do usuário, o app continua funcionando em vez de
-# quebrar no import. Aqui a flag governa apenas a LEITURA de anexos .xlsx —
-# a geração é decidida por `available_formats()`, que consulta os dois
-# backends (odfpy e openpyxl) de forma independente.
-try:
+
+def _import_openpyxl_reader() -> None:
+    global load_workbook
     from openpyxl import load_workbook
-    XLSX_AVAILABLE = True
-except ImportError:
-    XLSX_AVAILABLE = False
+
+
+PDF_AVAILABLE = OptionalBackend("pypdf", _import_pypdf)
+ODT_AVAILABLE = OptionalBackend("odf", _import_odf_reader, label="odfpy")
+XLSX_AVAILABLE = OptionalBackend("openpyxl", _import_openpyxl_reader)
 
 # GdkPixbuf + o loader de SVG da librsvg (dependência do gtk4) fazem a
 # rasterização dos anexos .svg. Se faltar, o SVG ainda vai como texto.
-try:
-    import gi
+# Consultar os formatos do gdk-pixbuf carrega a lista de loaders, então isso
+# também fica para o primeiro SVG anexado.
+GdkPixbuf = None
+_svg_raster_state: Optional[bool] = None
+_svg_raster_lock = threading.Lock()
 
-    gi.require_version("GdkPixbuf", "2.0")
-    from gi.repository import GdkPixbuf
 
-    SVG_RASTER_AVAILABLE = any(
-        "svg" in (fmt.get_name() or "").lower()
-        for fmt in GdkPixbuf.Pixbuf.get_formats()
-    )
-except (ImportError, ValueError):
-    GdkPixbuf = None
-    SVG_RASTER_AVAILABLE = False
+def svg_raster_available() -> bool:
+    """True se o gdk-pixbuf desta máquina sabe abrir SVG (resultado em cache)."""
+    global GdkPixbuf, _svg_raster_state
+    if _svg_raster_state is not None:
+        return _svg_raster_state
+    with _svg_raster_lock:
+        if _svg_raster_state is None:
+            try:
+                import gi
+
+                gi.require_version("GdkPixbuf", "2.0")
+                from gi.repository import GdkPixbuf as pixbuf_module
+
+                GdkPixbuf = pixbuf_module
+                _svg_raster_state = any(
+                    "svg" in (fmt.get_name() or "").lower()
+                    for fmt in pixbuf_module.Pixbuf.get_formats()
+                )
+            except (ImportError, ValueError):
+                _svg_raster_state = False
+    return _svg_raster_state
+
 
 # sheet_gen não tem dependência dura: cada backend se autodetecta lá dentro,
 # então o import nunca falha por falta de odfpy ou openpyxl.
@@ -1065,15 +1095,15 @@ class ChatAssistant:
             # Sem o rasterizador o SVG ainda vai como texto.
             return True
         if ext == ".pdf":
-            return PDF_AVAILABLE
+            return bool(PDF_AVAILABLE)
         if ext == ".odt":
-            return ODT_AVAILABLE
+            return bool(ODT_AVAILABLE)
         if ext == ".ods":
-            return ODT_AVAILABLE
+            return bool(ODT_AVAILABLE)
         if ext == ".odp":
-            return ODT_AVAILABLE
+            return bool(ODT_AVAILABLE)
         if ext == ".xlsx":
-            return XLSX_AVAILABLE
+            return bool(XLSX_AVAILABLE)
         return False
 
     @staticmethod
@@ -1210,7 +1240,7 @@ class ChatAssistant:
         provedores tratam a transparência como preto — o modelo veria uma
         imagem toda preta.
         """
-        if not SVG_RASTER_AVAILABLE:
+        if not svg_raster_available():
             raise RuntimeError(
                 _("Rasterização de SVG indisponível (falta o loader de SVG da "
                   "librsvg para o gdk-pixbuf).")
@@ -1606,7 +1636,7 @@ class ChatAssistant:
 
     @staticmethod
     def _read_pdf(path: str) -> str:
-        if not PDF_AVAILABLE:
+        if not PDF_AVAILABLE.load():
             raise RuntimeError(_("Instale python3-pypdf para ler PDFs."))
         try:
             reader = PdfReader(path)
@@ -1623,7 +1653,7 @@ class ChatAssistant:
 
     @staticmethod
     def _read_odt(path: str) -> str:
-        if not ODT_AVAILABLE:
+        if not ODT_AVAILABLE.load():
             raise RuntimeError(_("Instale python3-odfpy para ler ODT."))
         try:
             doc = odf_load(path)
@@ -1642,7 +1672,7 @@ class ChatAssistant:
 
     @staticmethod
     def _read_ods(path: str) -> str:
-        if not ODT_AVAILABLE:
+        if not ODT_AVAILABLE.load():
             raise RuntimeError(_("Instale python3-odfpy para ler arquivos ODS."))
         try:
             from odf.table import Table, TableRow, TableCell
@@ -1669,7 +1699,7 @@ class ChatAssistant:
         notas do apresentador separadas. É o que permite anexar uma
         apresentação e pedir "melhora esses slides": o modelo lê o texto e
         devolve um bloco ```odp novo."""
-        if not ODT_AVAILABLE:
+        if not ODT_AVAILABLE.load():
             raise RuntimeError(_("Instale python3-odfpy para ler arquivos ODP."))
         try:
             from odf import teletype
@@ -1707,7 +1737,7 @@ class ChatAssistant:
         """Lê uma planilha .xlsx como texto tabulado, uma linha por linha da
         planilha. ``data_only=True`` traz o resultado das fórmulas em vez da
         fórmula em si — é o que interessa ao modelo."""
-        if not XLSX_AVAILABLE:
+        if not XLSX_AVAILABLE.load():
             raise RuntimeError(_("Instale python3-openpyxl para ler arquivos XLSX."))
         try:
             workbook = load_workbook(path, data_only=True, read_only=True)

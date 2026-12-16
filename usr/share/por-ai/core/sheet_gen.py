@@ -25,16 +25,37 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple
 logger = logging.getLogger(__name__)
 
 # ── Backends opcionais ───────────────────────────────────────────────────────
+#
+# Importados só ao gerar a primeira planilha de cada formato (ver
+# core/lazy.py): openpyxl e odfpy somam ~0,1 s e não são necessários para
+# abrir o app. ``bool(XLSX_BACKEND)``/``bool(ODS_BACKEND)`` dizem se a
+# biblioteca está instalada sem importá-la; ``.load()`` importa e preenche os
+# nomes abaixo, usados pelos construtores de cada formato.
 
-try:
+from core.lazy import OptionalBackend
+
+Workbook = Alignment = Border = Font = PatternFill = Side = None
+get_column_letter = None
+
+OpenDocumentSpreadsheet = None
+ParagraphProperties = Style = TableCellProperties = None
+TableColumnProperties = TextProperties = None
+Table = TableCell = TableColumn = TableRow = P = None
+DrawFrame = DrawImage = odf_dc = None
+
+
+def _import_openpyxl() -> None:
+    global Workbook, Alignment, Border, Font, PatternFill, Side, get_column_letter
     from openpyxl import Workbook
     from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
     from openpyxl.utils import get_column_letter
-    XLSX_BACKEND = True
-except ImportError:
-    XLSX_BACKEND = False
 
-try:
+
+def _import_odfpy() -> None:
+    global OpenDocumentSpreadsheet, ParagraphProperties, Style
+    global TableCellProperties, TableColumnProperties, TextProperties
+    global Table, TableCell, TableColumn, TableRow, P
+    global DrawFrame, DrawImage, odf_dc
     from odf.opendocument import OpenDocumentSpreadsheet
     from odf.style import (
         ParagraphProperties,
@@ -47,9 +68,10 @@ try:
     from odf.text import P
     from odf.draw import Frame as DrawFrame, Image as DrawImage
     from odf import dc as odf_dc
-    ODS_BACKEND = True
-except ImportError:
-    ODS_BACKEND = False
+
+
+XLSX_BACKEND = OptionalBackend("openpyxl", _import_openpyxl)
+ODS_BACKEND = OptionalBackend("odf", _import_odfpy, label="odfpy")
 
 # Gráfico é opcional e independente dos backends de planilha: sem
 # matplotlib, os dois formatos continuam gerando normalmente, só sem a
@@ -104,7 +126,7 @@ def available_formats() -> Tuple[str, ...]:
 
 def chart_available() -> bool:
     """True se matplotlib está instalado e gráficos podem ser embutidos."""
-    return chart_gen.CHART_BACKEND
+    return bool(chart_gen.CHART_BACKEND)
 
 
 def capabilities_prompt() -> str:
@@ -255,11 +277,11 @@ def build_sheet(spec: Dict[str, Any], path: str, fmt: str = "") -> str:
     """
     fmt = (fmt or path.rsplit(".", 1)[-1]).lower()
     if fmt == "ods":
-        if not ODS_BACKEND:
+        if not ODS_BACKEND.load():
             raise SheetSpecError("odfpy não instalado")
         return _build_ods(spec, path)
     if fmt in ("xlsx", "xls"):
-        if not XLSX_BACKEND:
+        if not XLSX_BACKEND.load():
             raise SheetSpecError("openpyxl não instalado")
         return _build_xlsx(spec, path)
     raise SheetSpecError(f"formato não suportado: {fmt}")

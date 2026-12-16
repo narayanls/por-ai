@@ -118,6 +118,63 @@ def _readable_on(bg, fg, minimum: float = 4.5) -> tuple:
 
 logger = logging.getLogger(__name__)
 
+
+# --- Style schemes do GtkSource.View (campo de entrada) ---------------------
+#
+# O XML de cada scheme é gerado pelo app e gravado no cache do usuário. Na
+# abertura ele é aplicado pelo menos duas vezes (ao criar o campo e quando o
+# campo aparece na tela), e antes cada aplicação regravava o arquivo e
+# forçava o GtkSource a reler TODOS os schemes do sistema. Agora o arquivo só
+# é regravado e relido quando o conteúdo de fato mudou (troca de tema claro/
+# escuro, do tema do sistema ou do esquema de cores do app).
+
+# XML já gravado nesta sessão, por id de scheme: evita até reler o arquivo.
+_SOURCE_SCHEME_XML: Dict[str, str] = {}
+
+
+def _source_schemes_dir() -> str:
+    return os.path.join(GLib.get_user_cache_dir(), "por-ai", "gtksourceview-schemes")
+
+
+def _load_source_scheme(scheme_id: str, xml: str):
+    """Grava (se mudou) o scheme ``scheme_id`` e o devolve do StyleSchemeManager."""
+    schemes_dir = _source_schemes_dir()
+    manager = GtkSource.StyleSchemeManager.get_default()
+    changed = False
+    if _SOURCE_SCHEME_XML.get(scheme_id) != xml:
+        os.makedirs(schemes_dir, exist_ok=True)
+        path = os.path.join(schemes_dir, f"{scheme_id}.xml")
+        try:
+            with open(path, "r", encoding="utf-8") as handle:
+                changed = handle.read() != xml
+        except OSError:
+            changed = True
+        if changed:
+            with open(path, "w", encoding="utf-8") as handle:
+                handle.write(xml)
+        _SOURCE_SCHEME_XML[scheme_id] = xml
+    if schemes_dir not in (manager.get_search_path() or []):
+        # Acrescentar a pasta já faz o manager reescanear na próxima consulta.
+        manager.append_search_path(schemes_dir)
+    elif changed:
+        # O manager só enxerga o conteúdo da última varredura: um arquivo
+        # novo ou reescrito exige reescanear, senão o campo de entrada cai no
+        # scheme padrão até reiniciar o app.
+        manager.force_rescan()
+    scheme = manager.get_scheme(scheme_id)
+    if scheme is None and not changed:
+        # Conteúdo igual ao desta sessão, mas o manager não acha o scheme
+        # (ex.: o cache foi limpo por fora com o app aberto): grava de novo
+        # e reescaneia.
+        os.makedirs(schemes_dir, exist_ok=True)
+        with open(os.path.join(schemes_dir, f"{scheme_id}.xml"), "w",
+                  encoding="utf-8") as handle:
+            handle.write(xml)
+        manager.force_rescan()
+        scheme = manager.get_scheme(scheme_id)
+    return scheme
+
+
 try:
     from core.updater import UpdateChecker
     from ui.update_dialog import UpdateDialog
@@ -540,6 +597,10 @@ class PorAiWindow(Adw.ApplicationWindow):
         self._model_hint_pending = False
         self._models_fetch_running = False
         self._prefs_open = False
+        # Preenchimento da barra lateral em lotes (ver _reload_sidebar): id
+        # do callback ocioso pendente e "geração" da recarga em andamento.
+        self._sidebar_fill_source: int = 0
+        self._sidebar_generation: int = 0
         self.connect("close-request", self._on_close_request)
 
 
@@ -743,6 +804,8 @@ class PorAiWindow(Adw.ApplicationWindow):
         self._toast_overlay.set_child(self._split_view)
         self.set_content(self._toast_overlay)
 
+        # Só as primeiras conversas entram antes de a janela aparecer; o
+        # resto é acrescentado em lotes logo depois (ver _reload_sidebar).
         self._reload_sidebar()
 
     def _on_layout_mode_changed(self, *_args) -> None:
@@ -1548,21 +1611,7 @@ class PorAiWindow(Adw.ApplicationWindow):
   <style name="right-margin" foreground="{fg}" background="{bg}"/>
 </style-scheme>
 """
-            schemes_dir = os.path.join(
-                GLib.get_user_cache_dir(), "por-ai", "gtksourceview-schemes"
-            )
-            os.makedirs(schemes_dir, exist_ok=True)
-            path = os.path.join(schemes_dir, "porai-system.xml")
-            with open(path, "w", encoding="utf-8") as handle:
-                handle.write(xml)
-
-            manager = GtkSource.StyleSchemeManager.get_default()
-            if schemes_dir not in manager.get_search_path():
-                manager.append_search_path(schemes_dir)
-            # Reescaneia sempre: o arquivo pode ter acabado de ser reescrito com
-            # cores novas (troca de tema claro/escuro ou de tema do sistema).
-            manager.force_rescan()
-            return manager.get_scheme("porai-system")
+            return _load_source_scheme("porai-system", xml)
         except Exception as exc:  # noqa: BLE001
             logger.debug("Falha ao gerar scheme do sistema: %r", exc)
             return None
@@ -1576,25 +1625,9 @@ class PorAiWindow(Adw.ApplicationWindow):
         if xml is None:
             return None
         try:
-            schemes_dir = os.path.join(
-                GLib.get_user_cache_dir(), "por-ai", "gtksourceview-schemes"
+            return _load_source_scheme(
+                color_schemes.sourceview_scheme_id(scheme_id), xml
             )
-            os.makedirs(schemes_dir, exist_ok=True)
-            gtk_scheme_id = color_schemes.sourceview_scheme_id(scheme_id)
-            path = os.path.join(schemes_dir, f"{gtk_scheme_id}.xml")
-            with open(path, "w", encoding="utf-8") as handle:
-                handle.write(xml)
-
-            manager = GtkSource.StyleSchemeManager.get_default()
-            if schemes_dir not in manager.get_search_path():
-                manager.append_search_path(schemes_dir)
-            # Sempre reescaneia: o arquivo que acabamos de gravar pode ser
-            # novo (tema nunca usado nesta sessão) e o manager só enxerga
-            # arquivos presentes da última vez que escaneou o diretório —
-            # sem isso, o esquema recém-escrito não é encontrado e o campo
-            # de entrada cai no scheme padrão (preto) até reiniciar o app.
-            manager.force_rescan()
-            return manager.get_scheme(gtk_scheme_id)
         except Exception as exc:  # noqa: BLE001
             logger.debug("Falha ao instalar style scheme personalizado: %r", exc)
             return None
@@ -1870,11 +1903,22 @@ class PorAiWindow(Adw.ApplicationWindow):
         box.append(scroller)
 
         popover.set_child(box)
-        self._populate_model_listbox(self._model_list)
+        # A lista NÃO é preenchida aqui: o catálogo do OpenRouter tem centenas
+        # de modelos, e criar uma linha para cada um atrasava a abertura da
+        # janela. _on_model_popover_show preenche quando o seletor é aberto.
+        self._model_listbox_shown: Optional[tuple] = None
         return popover
 
     def _populate_model_listbox(self, models: List[str]) -> None:
-        """Limpa e repovoa a ListBox com os modelos dados."""
+        """Limpa e repovoa a ListBox com os modelos dados.
+
+        Não faz nada se a lista mostrada já é essa: abrir o seletor chama
+        isto (e limpar a busca também), e recriar centenas de linhas iguais
+        a cada abertura era trabalho jogado fora."""
+        key = tuple(models)
+        if key == self._model_listbox_shown:
+            return
+        self._model_listbox_shown = key
         child = self._model_listbox.get_first_child()
         while child is not None:
             nxt = child.get_next_sibling()
@@ -3055,9 +3099,24 @@ class PorAiWindow(Adw.ApplicationWindow):
             "messages": self._messages,
         }
 
+    # Barra lateral em lotes: cada conversa vira uma linha com ~10 widgets,
+    # e com um histórico grande criar todas de uma vez atrasava a abertura da
+    # janela (e travava a interface por um instante a cada mensagem salva,
+    # que também recarrega a lista). As primeiras linhas — as que cabem na
+    # tela e onde fica a conversa aberta, que é a mais recente — são criadas
+    # na hora; o resto vem em lotes no ocioso, depois de a janela desenhar.
+    _SIDEBAR_FIRST_ROWS = 30
+    _SIDEBAR_BATCH_ROWS = 40
+
     def _reload_sidebar(self, select_current: bool = False) -> None:
         if getattr(self, "_conv_list", None) is None:
             return
+
+        # Uma recarga nova cancela o preenchimento que ainda estiver em curso.
+        self._sidebar_generation += 1
+        if self._sidebar_fill_source:
+            GLib.source_remove(self._sidebar_fill_source)
+            self._sidebar_fill_source = 0
 
         # Remove linhas atuais.
         child = self._conv_list.get_first_child()
@@ -3066,15 +3125,52 @@ class PorAiWindow(Adw.ApplicationWindow):
             self._conv_list.remove(child)
             child = nxt
 
+        metas = self.store.list_meta()
+        select_id = self._current_conv_id if select_current else None
+        first = metas[: self._SIDEBAR_FIRST_ROWS]
+        rest = metas[self._SIDEBAR_FIRST_ROWS:]
+        if self._append_conv_rows(first, select_id):
+            select_id = None
+        if rest:
+            generation = self._sidebar_generation
+            self._sidebar_fill_source = GLib.idle_add(
+                self._fill_sidebar_batch, generation, rest, select_id,
+                priority=GLib.PRIORITY_DEFAULT_IDLE,
+            )
+
+    def _append_conv_rows(self, metas: List[Dict[str, Any]], select_id: Optional[str]) -> bool:
+        """Acrescenta linhas ao fim da lista. Devolve True se selecionou a
+        conversa ``select_id``."""
         selected_row = None
-        for meta in self.store.list_meta():
+        for meta in metas:
             row = self._make_conv_row(meta)
             self._conv_list.insert(row, -1)
-            if select_current and meta["id"] == self._current_conv_id:
+            if select_id is not None and meta["id"] == select_id:
                 selected_row = row
-
         if selected_row is not None:
             self._conv_list.select_row(selected_row)
+            return True
+        return False
+
+    def _fill_sidebar_batch(self, generation: int, remaining: List[Dict[str, Any]],
+                            select_id: Optional[str]) -> bool:
+        """Callback ocioso: põe mais um lote de conversas na barra lateral."""
+        if generation != self._sidebar_generation or getattr(self, "_conv_list", None) is None:
+            return False  # recarga mais nova já assumiu
+        batch = remaining[: self._SIDEBAR_BATCH_ROWS]
+        del remaining[: self._SIDEBAR_BATCH_ROWS]
+        if self._append_conv_rows(batch, select_id):
+            select_id = None
+        if remaining:
+            # Reagenda com o select_id atualizado (os argumentos do idle_add
+            # são fixos, então em vez de repetir o callback, agenda outro).
+            self._sidebar_fill_source = GLib.idle_add(
+                self._fill_sidebar_batch, generation, remaining, select_id,
+                priority=GLib.PRIORITY_DEFAULT_IDLE,
+            )
+        else:
+            self._sidebar_fill_source = 0
+        return False
 
     def _make_conv_row(self, meta: Dict[str, Any]) -> Gtk.ListBoxRow:
         row = Gtk.ListBoxRow()

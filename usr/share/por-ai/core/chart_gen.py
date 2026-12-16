@@ -2,13 +2,7 @@
 Geração de gráficos (PNG) a partir da mesma spec usada por sheet_gen.
 
 O gráfico NÃO é nativo do formato de planilha (xlsx/ods): é uma imagem
-raster embutida, no mesmo espírito do que o Claude gera quando pedido
-via chat na web. A alternativa seria gráfico nativo (openpyxl.chart pro
-xlsx, XML de <chart:chart> manual pro ods), mas isso duplicaria a
-implementação por formato e, no caso do ods, exige montar objeto OLE
-embutido na mão — o odfpy não tem helper de alto nível pra isso. Uma
-imagem única, gerada uma vez e reaproveitada nos dois backends, é menos
-código e mais previsível.
+raster embutida.
 
 matplotlib é opcional, como odfpy e openpyxl: se não estiver instalado,
 render_chart() devolve None e o chamador (sheet_gen) entrega a planilha
@@ -26,17 +20,27 @@ import io
 import logging
 from typing import Any, Dict, List, Optional, Sequence
 
+from core.lazy import OptionalBackend
+
 logger = logging.getLogger(__name__)
 
-try:
+# matplotlib (com numpy) custa ~0,3 s para importar e, na primeira vez depois
+# de instalado ou atualizado, ainda monta o cache de fontes (segundos). Por
+# isso o import fica para o primeiro gráfico: ver core/lazy.py.
+plt = None
+
+
+def _import_matplotlib() -> None:
+    global plt
     import matplotlib
     matplotlib.use("Agg")  # backend sem display: obrigatório rodando em
     # thread de app GTK, sem isso o matplotlib tenta abrir uma janela e
     # trava ou lança erro fora da thread principal.
-    import matplotlib.pyplot as plt
-    CHART_BACKEND = True
-except ImportError:
-    CHART_BACKEND = False
+    import matplotlib.pyplot as pyplot
+    plt = pyplot
+
+
+CHART_BACKEND = OptionalBackend("matplotlib", _import_matplotlib)
 
 
 SUPPORTED_CHART_TYPES = ("bar", "line", "pie", "scatter")
@@ -136,6 +140,10 @@ def render_chart(
         logger.info("Tipo de gráfico não suportado: %r", chart_type)
         return None
     if not rows or not columns:
+        return None
+    # Só agora o matplotlib é importado (spec já validada: não vale pagar o
+    # import por um gráfico que seria descartado).
+    if not CHART_BACKEND.load():
         return None
 
     try:
