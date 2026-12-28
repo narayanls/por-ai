@@ -25,7 +25,8 @@ usuário pede Excel explicitamente.
 
 Arquivos completos (scripts, páginas, configs): blocos com o nome na
 cerca (```python arquivo=html_gen.py) são gravados com esse nome e
-trocados por um link; ver core/file_gen.py. Blocos sem nome continuam como
+trocados por um link; ver core/file_gen.py. Um arquivo inteiro numa cerca
+sem nome é reconhecido e nomeado pelo app; trechos sem nome continuam como
 código na bolha.
 
 Apresentações geradas pelo modelo: blocos ```odp (JSON com slides e tema,
@@ -684,6 +685,14 @@ class ChatAssistant:
         result.append({"role": "user", "content": text})
         return result
 
+    @staticmethod
+    def _last_user_content(messages: List[Any]) -> Any:
+        """``content`` da última mensagem do usuário ("" se não houver)."""
+        for message in reversed(messages):
+            if isinstance(message, dict) and message.get("role") == "user":
+                return message.get("content", "")
+        return ""
+
     # Cache de prompt
     _CACHE_CONTROL = {"type": "ephemeral"}
 
@@ -724,6 +733,15 @@ class ChatAssistant:
                 )
             client = self._build_client(model)
             messages = self._inject_capabilities(messages)
+            # Lembrete do "arquivo=" junto do pedido: com anexos longos, os
+            # modelos menores esquecem a regra do system prompt e entregam o
+            # arquivo numa cerca comum. Vai só neste envio, não no histórico.
+            wants_file = (
+                not self._is_image_model(model)
+                and file_gen.user_wants_file(self._last_user_content(messages))
+            )
+            if wants_file:
+                messages = self._append_to_last_user(messages, file_gen.request_reminder())
             extra: Dict[str, Any] = {}
 
             if web_search:
@@ -924,6 +942,16 @@ class ChatAssistant:
             # cor", "adiciona uma coluna"). Sem ele o histórico só teria o
             # link file://, e o modelo reinventaria a planilha do zero.
             truncated = getattr(client, "last_finish_reason", None) == "length"
+            # Com o botão Parar não há finish_reason, mas um bloco aberto
+            # também é um arquivo pela metade.
+            interrupted = truncated or self._cancel.is_set()
+            if full:
+                # Modelo que entregou o arquivo sem o "arquivo=": acrescenta.
+                # Em `full`, e não só em `display`, para o histórico reenviado
+                # mostrar ao modelo o formato certo.
+                full = file_gen.tag_unnamed_files(
+                    full, truncated=interrupted, wants_file=wants_file
+                )
             display = full
             if full:
                 # Arquivos primeiro: depois deles não sobra nenhuma cerca com
@@ -931,7 +959,7 @@ class ChatAssistant:
                 display = file_gen.save_generated_files(
                     display, GLib.get_user_data_dir(),
                     lambda path: GLib.filename_to_uri(path, None),
-                    truncated=truncated,
+                    truncated=interrupted,
                     name_hint=name_hint,
                 )
                 display = ChatAssistant._save_generated_spreadsheets(display, name_hint)
